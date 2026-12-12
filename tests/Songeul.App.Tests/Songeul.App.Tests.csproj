@@ -1,0 +1,37 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Songeul.App\Songeul.App.csproj" />
+    <ProjectReference Include="..\..\src\Songeul.Infrastructure\Songeul.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Songeul.Core\Songeul.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../Songeul.Infrastructure.Tests/Xlsx/XlsxBuilder.cs" Link="Xlsx/XlsxBuilder.cs" />
+    <Compile Include="../Songeul.Infrastructure.Tests/Scans/TestFiles.cs" Link="Scans/TestFiles.cs" />
+    <Compile Include="../Songeul.Infrastructure.Tests/Recognition/SyntheticText.cs" Link="Recognition/SyntheticText.cs" />
+    <Compile Include="../Songeul.Infrastructure.Tests/Ocr/OcrFakes.cs" Link="Ocr/OcrFakes.cs" />
+  </ItemGroup>
+
+</Project>

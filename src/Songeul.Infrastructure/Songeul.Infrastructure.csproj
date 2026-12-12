@@ -1,0 +1,30 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Songeul.Core\Songeul.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.0" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="Models/**/*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- 학생 조회 Apps Script: 앱이 교사 토큰을 채워 붙여 넣을 한 파일로 만든다(GasScript). -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\gas\Logic.js" LogicalName="Songeul.Gas.Logic.js" />
+    <EmbeddedResource Include="..\..\gas\Main.js" LogicalName="Songeul.Gas.Main.js" />
+  </ItemGroup>
+
+</Project>

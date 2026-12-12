@@ -1,0 +1,391 @@
+<UserControl x:Class="Songeul.App.Views.RegionsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:Songeul.App.Views">
+    <DockPanel>
+        <views:StepNav x:Name="Nav" DockPanel.Dock="Top" Target="{Binding ElementName=Scroll}" />
+        <ScrollViewer x:Name="Scroll" Style="{StaticResource PageScroll}">
+            <StackPanel>
+                <Border Style="{StaticResource BannerWarn}" Margin="0,0,0,14"
+                        Visibility="{Binding Selected, Converter={x:Static views:HasValueToCollapsedConverter.Instance}}">
+                    <TextBlock Text="먼저 2단계 ‘과제 만들기’에서 과제를 저장하거나, 위 ‘과제’ 칸에서 작업할 과제를 고르세요." TextWrapping="Wrap" />
+                </Border>
+
+                <Border Style="{StaticResource BannerWarn}" Margin="0,0,0,14"
+                        Visibility="{Binding HasUnsavedRegions, Converter={StaticResource BoolToVisibility}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="지금 저장" Command="{Binding SaveRegionsCommand}" Style="{StaticResource SmallSecondary}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                        <TextBlock TextWrapping="Wrap" VerticalAlignment="Center"
+                                   Text="저장하지 않은 영역·문항 변경이 있습니다. 저장해야 학생 연결과 OCR에 쓰입니다." />
+                    </DockPanel>
+                </Border>
+
+                <!-- 오류는 어느 단계를 보고 있어도 보이게 단계 밖 맨 위에 둔다 -->
+                <Border Style="{StaticResource BannerError}" Margin="0,0,0,14" Visibility="{Binding Problem, Converter={x:Static views:NullToCollapsedConverter.Instance}}">
+                    <TextBlock Text="{Binding Problem}" TextWrapping="Wrap" Foreground="{StaticResource DangerText}" />
+                </Border>
+
+                <!-- ① 영역 그리기 -->
+                <views:StepSection Number="1" Title="영역 그리기" Description="가져온 스캔 위에 식별 칸과 개인정보 영역을 끌어서 그립니다. 칸이 조금씩 밀려 스캔되므로 여유 있게 그리세요."
+                                   IsDone="{Binding Regions.Count, Converter={x:Static views:HasValueConverter.Instance}}">
+                    <StackPanel>
+                        <Border Style="{StaticResource BannerInfo}" Margin="0,0,0,10">
+                            <Border.Visibility>
+                                <MultiBinding Converter="{x:Static views:SavedWithoutScansConverter.Instance}">
+                                    <Binding Path="Selected" />
+                                    <Binding Path="ScanSubmissions.Count" />
+                                </MultiBinding>
+                            </Border.Visibility>
+                            <TextBlock TextWrapping="Wrap"
+                                       Text="아직 가져온 스캔이 없습니다. 3단계에서 스캔을 가져오면 그 쪽 위에 바로 그릴 수 있습니다. 먼저 그리려면 ‘파일에서 고르기’로 스캔 한 장을 고르세요." />
+                        </Border>
+                        <WrapPanel Margin="0,0,0,8">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,16,6">
+                                <TextBlock Text="기준 제출 건" VerticalAlignment="Center" Margin="0,0,6,0" FontWeight="SemiBold" />
+                                <Button Content="‹" Command="{Binding PreviousReferenceCommand}" Style="{StaticResource SmallSecondary}" Margin="0,0,4,0" ToolTip="앞 제출 건" />
+                                <ComboBox Width="110" ItemsSource="{Binding ScanSubmissions}" SelectedItem="{Binding ReferenceSubmission}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock><Run Text="제출 건" /> <Run Text="{Binding Index, Mode=OneWay}" /></TextBlock>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <Button Content="›" Command="{Binding NextReferenceCommand}" Style="{StaticResource SmallSecondary}" Margin="4,0,0,0" ToolTip="다음 제출 건" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,16,6">
+                                <TextBlock Text="쪽" VerticalAlignment="Center" Margin="0,0,6,0" FontWeight="SemiBold" />
+                                <ComboBox Width="56" ItemsSource="{Binding PageChoices}" SelectedIndex="{Binding CurrentPageIndex}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,16,6">
+                                <TextBlock Text="그릴 영역" VerticalAlignment="Center" Margin="0,0,6,0" FontWeight="SemiBold" />
+                                <ComboBox Width="170" ItemsSource="{Binding RegionKinds}" SelectedItem="{Binding CurrentRegionKind}" DisplayMemberPath="Label" />
+                            </StackPanel>
+                            <Button Content="파일에서 고르기" Command="{Binding PickReferenceImageCommand}" Style="{StaticResource SmallGhost}" Margin="0,0,0,6"
+                                    ToolTip="가져오지 않은 스캔 파일을 기준 이미지로 씁니다." />
+                        </WrapPanel>
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,10"
+                                   Text="식별 칸(학번·학년·반·번호·이름)은 PC 안에서만 읽습니다. 개인정보 영역은 외부 OCR로 보내기 전에 지웁니다. ‹ › 로 다른 학생 쪽을 넘겨 보며 영역이 맞는지 바로 확인하세요." />
+                        <!-- 높이를 고정해 오른쪽 목록이 길어져도 스캔 칸은 그대로 있고 목록만 스크롤된다. -->
+                        <Grid Height="{Binding ViewportHeight, ElementName=Scroll, Converter={x:Static views:ViewportFitConverter.Instance}, ConverterParameter=340}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="300" />
+                            </Grid.ColumnDefinitions>
+                            <views:RegionEditor x:Name="RegionCanvas" />
+                            <DockPanel Grid.Column="2">
+                                <TextBlock DockPanel.Dock="Top" Text="그린 영역" Style="{StaticResource FieldLabel}" />
+                                <TextBlock DockPanel.Dock="Top" Text="아직 그린 영역이 없습니다." Style="{StaticResource Hint}"
+                                           Visibility="{Binding Regions.Count, Converter={x:Static views:HasValueToCollapsedConverter.Instance}}" />
+                                <ScrollViewer x:Name="RegionListScroll" VerticalScrollBarVisibility="Auto" views:WheelBubbling.Enabled="True">
+                                <ItemsControl ItemsSource="{Binding Regions}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource Panel}" Padding="10,6" Margin="0,0,0,6">
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" Content="삭제" Style="{StaticResource SmallGhost}" Margin="0"
+                                                            Command="{Binding DataContext.RemoveRegionCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                            CommandParameter="{Binding}" />
+                                                    <TextBlock VerticalAlignment="Center">
+                                                        <Run Text="{Binding KindLabel, Mode=OneWay}" FontWeight="SemiBold" />
+                                                        <Run Text="·" Foreground="{StaticResource Ink3}" />
+                                                        <Run Text="{Binding PageNumber, Mode=OneWay}" Foreground="{StaticResource Ink3}" /><Run Text="쪽" Foreground="{StaticResource Ink3}" />
+                                                    </TextBlock>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Grid>
+                    </StackPanel>
+                </views:StepSection>
+
+                <!-- ② 맞춤 확인 -->
+                <views:StepSection Number="2" Title="모든 제출 건에 맞는지 확인" Description="가져온 모든 제출 건의 같은 쪽에 영역을 겹쳐 봅니다. 칸이 비켜난 쪽을 누르면 ‘영역 그리기’에서 그 쪽을 열어 고칠 수 있습니다.">
+                    <StackPanel>
+                        <WrapPanel Margin="0,0,0,10">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,16,6">
+                                <TextBlock Text="쪽" VerticalAlignment="Center" Margin="0,0,6,0" FontWeight="SemiBold" />
+                                <ComboBox Width="56" ItemsSource="{Binding PageChoices}" SelectedIndex="{Binding CurrentPageIndex}" />
+                            </StackPanel>
+                            <CheckBox Content="개인정보를 지운 모습으로 보기 (외부 OCR로 나가는 모습)" IsChecked="{Binding ShowRedacted}" VerticalAlignment="Center" Margin="0,0,16,6" />
+                            <Border Style="{StaticResource ChipBlue}" Padding="12,4" Margin="0,0,0,6">
+                                <TextBlock><Run Text="제출 건" /> <Run Text="{Binding ScanSubmissions.Count, Mode=OneWay}" FontWeight="Bold" /></TextBlock>
+                            </Border>
+                        </WrapPanel>
+                        <Border Style="{StaticResource BannerWarn}" Margin="0,0,0,10"
+                                Visibility="{Binding HasPrivacyRegion, Converter={x:Static views:FalseToVisibleConverter.Instance}}">
+                            <TextBlock TextWrapping="Wrap" Text="개인정보(지울 영역)를 아직 그리지 않았습니다. 이대로면 이름·학번이 지워지지 않아 6단계 제거본 확인에서 쪽마다 직접 지워야 합니다." />
+                        </Border>
+                        <TextBlock Text="가져온 스캔이 없습니다. 3단계에서 스캔을 가져오세요." Style="{StaticResource Hint}"
+                                   Visibility="{Binding ScanSubmissions.Count, Converter={x:Static views:HasValueToCollapsedConverter.Instance}}" />
+                        <ListBox x:Name="OverlayList" ItemsSource="{Binding OverlayRows}" SizeChanged="OnOverlaySizeChanged" BorderThickness="0" Background="Transparent"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 Height="{Binding ViewportHeight, ElementName=Scroll, Converter={x:Static views:ViewportFitConverter.Instance}, ConverterParameter=400}"
+                                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
+                                 views:WheelBubbling.Enabled="True"
+                                 Visibility="{Binding ScanSubmissions.Count, Converter={x:Static views:CountToVisibilityConverter.Instance}}">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Focusable" Value="False" />
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ListBoxItem">
+                                                <ContentPresenter />
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <ItemsControl ItemsSource="{Binding}" Margin="0,0,0,10">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Style="{StaticResource Ghost}" Padding="6" Margin="0,0,10,0" Background="White"
+                                                        Click="OnOverlayClick" ToolTip="이 쪽을 ‘영역 그리기’에서 엽니다.">
+                                                    <StackPanel Width="190">
+                                                        <views:RegionPreview Height="250" ImagePath="{Binding ImagePath}"
+                                                                             Regions="{Binding DataContext.Regions, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                                             PageIndex="{Binding DataContext.CurrentPageIndex, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                                                             Redacted="{Binding DataContext.ShowRedacted, RelativeSource={RelativeSource AncestorType=ListBox}}" />
+                                                        <TextBlock Margin="0,6,0,0" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{StaticResource Ink}">
+                                                            <Run Text="제출 건" /> <Run Text="{Binding Index, Mode=OneWay}" />
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+                </views:StepSection>
+
+                <!-- ③ 문항 -->
+                <views:StepSection Number="3" Title="추출할 문항 (선택)" Description="스캔 위에서 문항 하나를 끌어서 감싸면 문항이 추가되고, 인쇄된 문항 제목을 PC 안에서 읽어 이름을 채웁니다. 비워 두면 학습지에 인쇄된 문항 번호를 그대로 씁니다.">
+                    <StackPanel>
+                        <WrapPanel Margin="0,0,0,8">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,16,6">
+                                <TextBlock Text="기준 제출 건" VerticalAlignment="Center" Margin="0,0,6,0" FontWeight="SemiBold" />
+                                <Button Content="‹" Command="{Binding PreviousReferenceCommand}" Style="{StaticResource SmallSecondary}" Margin="0,0,4,0" ToolTip="앞 제출 건" />
+                                <ComboBox Width="110" ItemsSource="{Binding ScanSubmissions}" SelectedItem="{Binding ReferenceSubmission}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock><Run Text="제출 건" /> <Run Text="{Binding Index, Mode=OneWay}" /></TextBlock>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <Button Content="›" Command="{Binding NextReferenceCommand}" Style="{StaticResource SmallSecondary}" Margin="4,0,0,0" ToolTip="다음 제출 건" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,16,6">
+                                <TextBlock Text="쪽" VerticalAlignment="Center" Margin="0,0,6,0" FontWeight="SemiBold" />
+                                <ComboBox Width="56" ItemsSource="{Binding PageChoices}" SelectedIndex="{Binding CurrentPageIndex}" />
+                            </StackPanel>
+                        </WrapPanel>
+                        <Border Style="{StaticResource BannerInfo}" Margin="0,0,0,10" Visibility="{Binding AreaTargetLabel, Converter={x:Static views:NullToCollapsedConverter.Instance}}">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="취소" Command="{Binding CancelAreaTargetCommand}" Style="{StaticResource SmallGhost}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding AreaTargetLabel}" TextWrapping="Wrap" VerticalAlignment="Center" FontWeight="SemiBold" />
+                            </DockPanel>
+                        </Border>
+                        <!-- 높이를 고정해 문항이 늘어도 왼쪽 스캔 칸은 움직이지 않고 오른쪽 문항 목록만 스크롤된다. -->
+                        <Grid x:Name="QuestionPane" Height="{Binding ViewportHeight, ElementName=Scroll, Converter={x:Static views:ViewportFitConverter.Instance}, ConverterParameter=360}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="520" />
+                            </Grid.ColumnDefinitions>
+                            <views:RegionEditor x:Name="QuestionEditor" Mode="Questions" ToolTip="문항 하나(제목과 답 칸)를 끌어서 감싸세요. Ctrl+휠로 확대합니다." />
+                            <DockPanel Grid.Column="2">
+                                <Border DockPanel.Dock="Top" Style="{StaticResource BannerInfo}" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="‘누적 관찰 문항’이란?" FontWeight="Bold" />
+                                        <TextBlock TextWrapping="Wrap" Margin="0,4,0,0"
+                                                   Text="체크하면 이 문항의 답이 8단계 ‘누적·출력’에서 학생마다 날짜순으로 모입니다. 드롭다운에서 다른 과제에 쓴 누적 관찰 문항을 고르면 그 문항에 이어 붙고, 새 이름을 적으면 새 누적 관찰 문항이 됩니다." />
+                                    </StackPanel>
+                                </Border>
+                                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+                                    <Button Content="+ 문항 추가" Command="{Binding AddQuestionCommand}" Style="{StaticResource Secondary}" />
+                                    <TextBlock Text="스캔 위를 끌어도 문항이 추가됩니다." Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                                </StackPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="아직 문항이 없습니다." Style="{StaticResource Hint}"
+                                           Visibility="{Binding Questions.Count, Converter={x:Static views:HasValueToCollapsedConverter.Instance}}" />
+                                <ScrollViewer x:Name="QuestionScroll" VerticalScrollBarVisibility="Auto" views:WheelBubbling.Enabled="True">
+                                    <ItemsControl x:Name="QuestionList" ItemsSource="{Binding Questions}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Style="{StaticResource Panel}" Padding="12,10" Margin="0,0,0,8">
+                                                    <StackPanel>
+                                                        <Border Style="{StaticResource BannerWarn}" Padding="10,6" Margin="0,0,0,8"
+                                                                Visibility="{Binding TitleNeedsCheck, Converter={StaticResource BoolToVisibility}}">
+                                                            <DockPanel>
+                                                                <Button DockPanel.Dock="Right" Content="확인" Command="{Binding ConfirmTitleCommand}" Style="{StaticResource SmallSecondary}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                                                <TextBlock TextWrapping="Wrap" VerticalAlignment="Center"
+                                                                           Text="스캔에서 읽은 제목입니다. 문항 이름은 외부 OCR에 함께 가므로 학생 이름 등이 섞이지 않았는지 보고 ‘확인’을 누르세요(고친 뒤에도 눌러야 저장됩니다)." />
+                                                            </DockPanel>
+                                                        </Border>
+                                                        <DockPanel>
+                                                            <Button DockPanel.Dock="Right" Content="삭제" Style="{StaticResource SmallGhost}" Margin="10,0,0,0" VerticalAlignment="Bottom"
+                                                                    Command="{Binding DataContext.RemoveQuestionCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                    CommandParameter="{Binding}" />
+                                                            <StackPanel>
+                                                                <TextBlock Text="문항 이름" Style="{StaticResource FieldLabel}" />
+                                                                <TextBox Text="{Binding Label, UpdateSourceTrigger=PropertyChanged}" FontSize="15" MinHeight="40" />
+                                                            </StackPanel>
+                                                        </DockPanel>
+                                                        <Grid Margin="0,8,0,0">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="140" />
+                                                                <ColumnDefinition Width="12" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <StackPanel>
+                                                                <TextBlock Text="판독 규칙" Style="{StaticResource FieldLabel}" ToolTip="예: 숫자만, 한 단어, O/X" />
+                                                                <TextBox Text="{Binding Rule, UpdateSourceTrigger=PropertyChanged}" ToolTip="예: 숫자만, 한 단어, O/X" />
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="2">
+                                                                <CheckBox Content="누적 관찰 문항으로 이어 붙이기" IsChecked="{Binding IsObserved}" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                                                <ComboBox IsEditable="True" IsTextSearchEnabled="True" IsEnabled="{Binding IsObserved}"
+                                                                          Text="{Binding Common, UpdateSourceTrigger=PropertyChanged}"
+                                                                          ItemsSource="{Binding DataContext.ObservationNames, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                          ToolTip="다른 과제의 누적 관찰 문항을 고르거나 새 이름을 적으세요." />
+                                                            </StackPanel>
+                                                        </Grid>
+                                                        <DockPanel Margin="0,8,0,0">
+                                                            <Button DockPanel.Dock="Right" Content="자리 지우기" Style="{StaticResource SmallGhost}" Margin="6,0,0,0"
+                                                                    Visibility="{Binding HasArea, Converter={StaticResource BoolToVisibility}}"
+                                                                    Command="{Binding DataContext.ClearAreaCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                    CommandParameter="{Binding}" />
+                                                            <Button DockPanel.Dock="Right" Content="자리 그리기" Style="{StaticResource SmallSecondary}" Margin="6,0,0,0"
+                                                                    Command="{Binding DataContext.DrawAreaForCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                    CommandParameter="{Binding}" ToolTip="누른 뒤 왼쪽 스캔 위를 끌어서 이 문항의 자리를 그립니다." />
+                                                            <TextBlock Text="{Binding AreaLabel}" Style="{StaticResource Hint}" VerticalAlignment="Center" />
+                                                        </DockPanel>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Grid>
+                    </StackPanel>
+                </views:StepSection>
+
+                <!-- ④ 저장 -->
+                <views:StepSection Number="4" Title="영역 · 문항 저장" Description="기준 제출 건 위에 그린 영역과 문항 자리, 적은 문항을 마지막으로 확인하고 저장합니다. 다음 5단계 ‘학생 연결’에서 식별 칸을 읽습니다.">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="20" />
+                            <ColumnDefinition Width="460" />
+                        </Grid.ColumnDefinitions>
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Hint}" VerticalAlignment="Center">
+                                    <Run Text="초록: 식별 칸 · 빨강: 개인정보 · 파랑: 문항" />
+                                </TextBlock>
+                                <TextBlock Style="{StaticResource FieldLabel}" Margin="0" VerticalAlignment="Center">
+                                    <Run Text="기준 제출 건" /> <Run Text="{Binding ReferenceSubmission.Index, Mode=OneWay}" />
+                                </TextBlock>
+                            </DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="기준 이미지가 없습니다. 3단계에서 스캔을 가져오거나 ‘영역 그리기’에서 파일을 고르세요." Style="{StaticResource Hint}"
+                                       Visibility="{Binding SamplePages.Count, Converter={x:Static views:HasValueToCollapsedConverter.Instance}}" />
+                            <!-- 한 화면에 두 쪽까지 나란히 채우고, 3쪽 이상 과제는 옆으로 스크롤한다. -->
+                            <ScrollViewer x:Name="SampleScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                                          views:WheelBubbling.Enabled="True"
+                                          Height="{Binding ViewportHeight, ElementName=Scroll, Converter={x:Static views:ViewportFitConverter.Instance}, ConverterParameter=300}">
+                            <ItemsControl x:Name="SampleList" ItemsSource="{Binding SamplePages}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,0,10,0">
+                                            <DockPanel.Width>
+                                                <MultiBinding Converter="{x:Static views:TileWidthConverter.Instance}" ConverterParameter="2">
+                                                    <Binding Path="ViewportWidth" ElementName="SampleScroll" />
+                                                    <Binding Path="Items.Count" ElementName="SampleList" />
+                                                </MultiBinding>
+                                            </DockPanel.Width>
+                                            <TextBlock DockPanel.Dock="Bottom" Text="{Binding Title}" HorizontalAlignment="Center" FontWeight="SemiBold" Margin="0,6,0,0" />
+                                            <Border BorderBrush="{StaticResource Line}" BorderThickness="1">
+                                                <views:RegionPreview DecodeWidth="1100" ImagePath="{Binding ImagePath}" PageIndex="{Binding PageIndex}"
+                                                                     Regions="{Binding DataContext.Regions, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                     Questions="{Binding DataContext.Questions, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                                            </Border>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            </ScrollViewer>
+                        </DockPanel>
+                        <DockPanel Grid.Column="2">
+                            <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                                <Button Content="영역 · 문항 저장" Command="{Binding SaveRegionsCommand}" HorizontalAlignment="Left" Padding="26,0" />
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,10,0,0" TextWrapping="Wrap"
+                                           Text="영역과 문항만 저장합니다. 과제 이름·쪽수·대상 학생은 2단계 ‘과제 만들기’에서 저장하세요. 이미 만든 개인정보 제거본은 영역이 바뀌면 6단계에서 다시 만들고 확인해야 합니다." />
+                            </StackPanel>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" views:WheelBubbling.Enabled="True">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource FieldLabel}">
+                                        <Run Text="그린 영역" /> <Run Text="{Binding Regions.Count, Mode=OneWay}" /><Run Text="개" />
+                                    </TextBlock>
+                                    <TextBlock Text="그린 영역이 없습니다." Style="{StaticResource Hint}" Margin="0,0,0,8"
+                                               Visibility="{Binding Regions.Count, Converter={x:Static views:HasValueToCollapsedConverter.Instance}}" />
+                                    <ItemsControl ItemsSource="{Binding Regions}" Margin="0,0,0,14">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Style="{StaticResource Chip}" Padding="10,4" Margin="0,0,6,6">
+                                                    <TextBlock>
+                                                        <Run Text="{Binding KindLabel, Mode=OneWay}" FontWeight="SemiBold" />
+                                                        <Run Text="{Binding PageNumber, Mode=OneWay}" Foreground="{StaticResource Ink3}" /><Run Text="쪽" Foreground="{StaticResource Ink3}" />
+                                                    </TextBlock>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Style="{StaticResource FieldLabel}">
+                                        <Run Text="문항" /> <Run Text="{Binding Questions.Count, Mode=OneWay}" /><Run Text="개" />
+                                    </TextBlock>
+                                    <TextBlock Text="정한 문항이 없습니다. 학습지에 인쇄된 문항 번호를 그대로 씁니다." Style="{StaticResource Hint}" TextWrapping="Wrap"
+                                               Visibility="{Binding Questions.Count, Converter={x:Static views:HasValueToCollapsedConverter.Instance}}" />
+                                    <ItemsControl ItemsSource="{Binding Questions}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Style="{StaticResource Panel}" Padding="10,8" Margin="0,0,0,6">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Label}" FontWeight="Bold" FontSize="14" TextWrapping="Wrap" Foreground="{StaticResource Ink}" />
+                                                        <TextBlock TextWrapping="Wrap" Margin="0,3,0,0" Foreground="{StaticResource Ink2}">
+                                                            <Run Text="판독 규칙:" Foreground="{StaticResource Ink3}" />
+                                                            <Run Text="{Binding Rule, Mode=OneWay, TargetNullValue=없음}" />
+                                                        </TextBlock>
+                                                        <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Ink2}">
+                                                            <Run Text="누적 관찰:" Foreground="{StaticResource Ink3}" />
+                                                            <Run Text="{Binding ObservedLabel, Mode=OneWay}" />
+                                                        </TextBlock>
+                                                        <TextBlock Text="{Binding AreaLabel}" Foreground="{StaticResource Ink3}" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Grid>
+                </views:StepSection>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

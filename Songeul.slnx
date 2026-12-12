@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Songeul.App/Songeul.App.csproj" />
+    <Project Path="src/Songeul.Core/Songeul.Core.csproj" />
+    <Project Path="src/Songeul.Infrastructure/Songeul.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Songeul.App.Tests/Songeul.App.Tests.csproj" />
+    <Project Path="tests/Songeul.Core.Tests/Songeul.Core.Tests.csproj" />
+    <Project Path="tests/Songeul.Infrastructure.Tests/Songeul.Infrastructure.Tests.csproj" />
+  </Folder>
+</Solution>

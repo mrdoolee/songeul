@@ -1,0 +1,269 @@
+<UserControl x:Class="Songeul.App.Views.OcrView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:Songeul.App.Views">
+    <DockPanel>
+        <views:StepNav DockPanel.Dock="Top" Target="{Binding ElementName=Scroll}" />
+        <ScrollViewer x:Name="Scroll" Style="{StaticResource PageScroll}">
+            <StackPanel>
+                <Border Style="{StaticResource BannerWarn}" Margin="0,0,0,14"
+                        Visibility="{Binding Assignment, Converter={x:Static views:HasValueToCollapsedConverter.Instance}}">
+                    <TextBlock Text="먼저 위 ‘과제’ 칸에서 작업할 과제를 고르세요." TextWrapping="Wrap" />
+                </Border>
+
+                <!-- 오류는 어느 단계를 보고 있어도 보이게 단계 밖 맨 위에 둔다 -->
+                <Border Style="{StaticResource BannerError}" Margin="0,0,0,14" Visibility="{Binding Problem, Converter={x:Static views:NullToCollapsedConverter.Instance}}">
+                    <TextBlock Text="{Binding Problem}" TextWrapping="Wrap" Foreground="{StaticResource DangerText}" />
+                </Border>
+
+                <!-- ① 제거본 만들기 -->
+                <views:StepSection Number="1" Title="개인정보 제거본 만들기" Description="4단계 ‘영역 · 문항’에서 그린 개인정보 영역을 지운 사본을 만듭니다. 외부 OCR에는 이 사본만 보냅니다."
+                                   IsDone="{Binding Pages.Count, Converter={x:Static views:HasValueConverter.Instance}}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="제거본 만들기" Command="{Binding PrepareRedactionsCommand}" />
+                            <TextBlock Text="{Binding Summary}" Style="{StaticResource Hint}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </StackPanel>
+                </views:StepSection>
+
+                <!-- ② 확인·승인 -->
+                <views:StepSection Number="2" Title="제거본 확인 · 승인" Description="쪽을 하나씩 보며 이름·학번이 남지 않았는지 확인합니다. 답안에 이름이 보이면 그림 위를 끌어 더 지우거나 ‘보류’하세요.">
+                    <Grid Height="{Binding ViewportHeight, ElementName=Scroll, Converter={x:Static views:ViewportFitConverter.Instance}, ConverterParameter=230}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="320" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <DockPanel>
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <Button Content="모두 승인" Command="{Binding ApproveAllCommand}" Style="{StaticResource Secondary}" Margin="0,0,6,6" />
+                                <Button Content="남은 쪽 체크" Command="{Binding CheckRemainingCommand}" Style="{StaticResource SmallGhost}" Margin="0,0,6,6" />
+                            </WrapPanel>
+                            <ListBox ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     VirtualizingPanel.IsVirtualizing="True" views:WheelBubbling.Enabled="True">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel>
+                                            <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsChecked}" VerticalAlignment="Top" Margin="0,2,8,0" />
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                                <WrapPanel Margin="0,4,0,0">
+                                                    <Border Style="{Binding SubmissionTone, Converter={x:Static views:ToneToChipStyleConverter.Instance}}" Margin="0,0,4,2">
+                                                        <TextBlock Text="{Binding SubmissionLabel}" />
+                                                    </Border>
+                                                    <Border Style="{Binding RedactionTone, Converter={x:Static views:ToneToChipStyleConverter.Instance}}" Margin="0,0,4,2">
+                                                        <TextBlock Text="{Binding RedactionLabel}" />
+                                                    </Border>
+                                                    <Border Style="{Binding OcrTone, Converter={x:Static views:ToneToChipStyleConverter.Instance}}" Margin="0,0,4,2">
+                                                        <TextBlock Text="{Binding OcrLabel}" />
+                                                    </Border>
+                                                </WrapPanel>
+                                                <TextBlock Text="{Binding RunError}" Style="{StaticResource Hint}" Foreground="{StaticResource DangerText}"
+                                                           Visibility="{Binding RunError, Converter={x:Static views:NullToCollapsedConverter.Instance}}" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                        <DockPanel Grid.Column="2">
+                            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <Button Content="이 쪽 승인" Command="{Binding ApproveCommand}" Margin="0,0,6,6" />
+                                <Button Content="보류 / 해제" Command="{Binding ToggleHoldCommand}" Style="{StaticResource Secondary}" Margin="0,0,6,6" />
+                                <Button Content="추가로 지운 영역 되돌리기" Command="{Binding ClearExtraRectsCommand}" Style="{StaticResource Ghost}" Margin="0,0,6,6" />
+                                <Button Content="승인한 제거본으로 PDF 만들기" Command="{Binding SaveRedactedPdfCommand}" Style="{StaticResource Ghost}" Margin="0,0,6,6" />
+                            </WrapPanel>
+                            <views:RedactionCanvas x:Name="Preview" ImagePath="{Binding SelectedPreviewPath}" ExtraRects="{Binding SelectedExtraRects}"
+                                                   Revision="{Binding SelectedPage}" />
+                        </DockPanel>
+                    </Grid>
+                </views:StepSection>
+
+                <!-- ③ 엔진 -->
+                <views:StepSection Number="3" Title="OCR 엔진 고르기" Description="실행할 때마다 엔진·모델·추론 강도를 고릅니다. 처음 쓰는 계정은 학습 미사용 설정을 확인해야 합니다.">
+                    <StackPanel MaxWidth="760" HorizontalAlignment="Left">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="270" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="140" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="엔진" Style="{StaticResource FieldLabel}" />
+                                <ComboBox ItemsSource="{Binding EngineOptions}" SelectedItem="{Binding SelectedEngine}" DisplayMemberPath="Label" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="모델" Style="{StaticResource FieldLabel}" />
+                                <ComboBox ItemsSource="{Binding Models}" SelectedItem="{Binding SelectedModel}" DisplayMemberPath="Label" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="추론 강도" Style="{StaticResource FieldLabel}" />
+                                <ComboBox ItemsSource="{Binding Efforts}" SelectedItem="{Binding SelectedEffort}" DisplayMemberPath="Label" />
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Margin="0,12,0,0" Visibility="{Binding IsGemini, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="Gemini API 키 (이 PC 사용자만 열 수 있게 저장)" Style="{StaticResource FieldLabel}" />
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="저장" Command="{Binding SaveGeminiKeyCommand}" Style="{StaticResource Secondary}" Margin="6,0,0,0" />
+                                <TextBox Text="{Binding GeminiKeyInput, UpdateSourceTrigger=PropertyChanged}" />
+                            </DockPanel>
+                        </StackPanel>
+
+                        <DockPanel Margin="0,12,0,0">
+                            <Button DockPanel.Dock="Left" Content="계정 확인" Command="{Binding CheckAccountCommand}" Style="{StaticResource SmallSecondary}" />
+                            <!-- Claude·Codex: 공식 설치 명령과 CLI 자체 로그인 명령을 눈에 보이는 PowerShell 창에서 실행한다. -->
+                            <Button DockPanel.Dock="Left" Content="로그인" Command="{Binding LoginCliCommand}" Style="{StaticResource SmallSecondary}"
+                                    Visibility="{Binding HasCliSetup, Converter={StaticResource BoolToVisibility}}"
+                                    ToolTip="PowerShell 창에서 이 프로그램의 로그인 명령을 실행합니다. 로그인 화면은 그 회사의 것이고 손글은 로그인 정보를 보지 않습니다." />
+                            <Button DockPanel.Dock="Left" Content="설치" Command="{Binding InstallCliCommand}" Style="{StaticResource SmallGhost}"
+                                    Visibility="{Binding HasCliSetup, Converter={StaticResource BoolToVisibility}}"
+                                    ToolTip="PowerShell 창에서 그 회사의 공식 설치 명령을 실행합니다. 손글이 설치 파일을 내려받지 않습니다." />
+                            <TextBlock Text="{Binding AccountText, TargetNullValue='엔진 계정을 확인하세요.'}" Style="{StaticResource Hint}" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <TextBlock Text="{Binding CliText}" Style="{StaticResource Hint}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                   Visibility="{Binding HasCliSetup, Converter={StaticResource BoolToVisibility}}" />
+                        <TextBlock Text="{Binding AccountProblem}" Style="{StaticResource ErrorText}" Margin="0,4,0,0" />
+
+                        <Border Style="{StaticResource BannerWarn}" Margin="0,10,0,0"
+                                Visibility="{Binding NeedsDataUseConfirmation, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel>
+                                <TextBlock Text="모델 학습 미사용 확인" FontWeight="Bold" Foreground="{StaticResource WarnText}" />
+                                <TextBlock Text="{Binding DataUseHelp}" TextWrapping="Wrap" Foreground="{StaticResource WarnText}" Margin="0,4,0,6" FontSize="12.5" />
+                                <Button Content="공식 설정 안내 열기" Command="{Binding OpenDataUseLinkCommand}" Style="{StaticResource SmallSecondary}" HorizontalAlignment="Left" />
+                                <CheckBox IsChecked="{Binding DataUseChecked}" Margin="0,8,0,0">
+                                    <TextBlock Text="이 계정에서 입력·출력이 모델 학습·제품 개선에 쓰이지 않도록 설정한 것을 확인했습니다." TextWrapping="Wrap" Foreground="{StaticResource WarnText}" />
+                                </CheckBox>
+                                <Button Content="확인 기록" Command="{Binding ConfirmDataUseCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <Expander Header="외부로 보낼 지시문 보기" Margin="0,12,0,0" Foreground="{StaticResource Ink2}">
+                            <Border Style="{StaticResource Panel}" Margin="0,6,0,0">
+                                <TextBlock Text="{Binding OutgoingInstruction}" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource Ink2}" />
+                            </Border>
+                        </Expander>
+                    </StackPanel>
+                </views:StepSection>
+
+                <!-- ④ 실행 -->
+                <views:StepSection Number="4" Title="OCR 실행" Description="‘제거본 확인 · 승인’에서 체크한 쪽(없으면 아직 안 한 쪽)을 보냅니다. 멈췄으면 실행 기록에서 고르고 ‘재개’를 누르세요."
+                                   IsDone="{Binding Runs.Count, Converter={x:Static views:HasValueConverter.Instance}}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="체크한 쪽(없으면 남은 쪽)으로 시작" Command="{Binding StartNewRunCommand}" Padding="20,0" />
+                            <Button Content="재개" Command="{Binding ResumeCommand}" Style="{StaticResource Secondary}" />
+                            <Button Content="일시정지" Command="{Binding PauseCommand}" Style="{StaticResource Secondary}" />
+                        </StackPanel>
+
+                        <!-- 실시간 진행: 실행하는 동안 끝난 쪽이 바로바로 위에 쌓인다 -->
+                        <Border x:Name="LivePanel" Style="{StaticResource Panel}" Padding="14,10" Margin="0,14,0,0"
+                                Visibility="{Binding ShowLive, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel>
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding LiveText}" FontWeight="SemiBold" Foreground="{StaticResource BlueStrong}" VerticalAlignment="Center" />
+                                    <TextBlock Text="실시간 진행" Style="{StaticResource FieldLabel}" Margin="0" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <ProgressBar Height="8" Margin="0,8,0,6" Minimum="0" Maximum="{Binding LiveTotal}" Value="{Binding LiveDone, Mode=OneWay}" />
+                                <TextBlock Text="{Binding LiveCurrent}" Style="{StaticResource Hint}"
+                                           Visibility="{Binding LiveCurrent, Converter={x:Static views:NullToCollapsedConverter.Instance}}" />
+                                <TextBlock Text="끝난 쪽이 여기에 바로 쌓입니다." Style="{StaticResource Hint}" Margin="0,4,0,0"
+                                           Visibility="{Binding LiveLog.Count, Converter={x:Static views:HasValueToCollapsedConverter.Instance}}" />
+                                <ItemsControl ItemsSource="{Binding LiveLog}" Margin="0,6,0,0" MaxHeight="200">
+                                    <ItemsControl.Template>
+                                        <ControlTemplate TargetType="ItemsControl">
+                                            <ScrollViewer VerticalScrollBarVisibility="Auto" views:WheelBubbling.Enabled="True"><ItemsPresenter /></ScrollViewer>
+                                        </ControlTemplate>
+                                    </ItemsControl.Template>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="0,2">
+                                                <TextBlock DockPanel.Dock="Left" Text="{Binding Time}" Width="64" Foreground="{StaticResource Ink3}" VerticalAlignment="Center" />
+                                                <Border DockPanel.Dock="Left" Style="{Binding Tone, Converter={x:Static views:ToneToChipStyleConverter.Instance}}" Margin="0,0,8,0" Width="78">
+                                                    <TextBlock Text="{Binding State}" HorizontalAlignment="Center" />
+                                                </Border>
+                                                <TextBlock TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+                                                    <Run Text="{Binding Title, Mode=OneWay}" FontWeight="SemiBold" />
+                                                    <Run Text="·" Foreground="{StaticResource Ink3}" />
+                                                    <Run Text="{Binding Student, Mode=OneWay}" />
+                                                    <Run Text="{Binding Message, Mode=OneWay}" Foreground="{StaticResource DangerText}" />
+                                                </TextBlock>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="실행 기록" Style="{StaticResource FieldLabel}" Margin="0,14,0,6" />
+                        <TextBlock Text="아직 실행한 기록이 없습니다." Style="{StaticResource Hint}"
+                                   Visibility="{Binding Runs.Count, Converter={x:Static views:HasValueToCollapsedConverter.Instance}}" />
+                        <ListBox ItemsSource="{Binding Runs}" SelectedItem="{Binding SelectedRun}" MaxHeight="240" views:WheelBubbling.Enabled="True"
+                                 Visibility="{Binding Runs.Count, Converter={x:Static views:CountToVisibilityConverter.Instance}}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <Border DockPanel.Dock="Right" Style="{StaticResource Chip}">
+                                                <TextBlock Text="{Binding StatusLabel}" />
+                                            </Border>
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
+                                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Hint}" />
+                                        <TextBlock Text="{Binding Run.PauseReason}" Style="{StaticResource Hint}" Foreground="{StaticResource WarnText}"
+                                                   Visibility="{Binding Run.PauseReason, Converter={x:Static views:NullToCollapsedConverter.Instance}}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+                </views:StepSection>
+
+                <!-- ⑤ 다시 보내기 -->
+                <views:StepSection Number="5" Title="미확인 · 실패 쪽 다시 보내기 (필요할 때만)" Description="고른 실행에서 결과가 안 왔거나 실패한 쪽을 학생과 함께 보여 줍니다. 다시 보낼 쪽을 여기서 체크하고 보내세요.">
+                    <StackPanel>
+                        <TextBlock Text="다시 보낼 쪽이 없습니다. 실행 기록에서 실행을 고르면 그 실행의 미확인·실패 쪽이 여기에 나옵니다." Style="{StaticResource Hint}" TextWrapping="Wrap"
+                                   Visibility="{Binding RetryRows.Count, Converter={x:Static views:HasValueToCollapsedConverter.Instance}}" />
+                        <StackPanel Visibility="{Binding RetryRows.Count, Converter={x:Static views:CountToVisibilityConverter.Instance}}">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <Button Content="모두 체크" Command="{Binding CheckUnknownCommand}" Style="{StaticResource SmallSecondary}" />
+                                <Button Content="모두 해제" Command="{Binding ClearRetryChecksCommand}" Style="{StaticResource SmallGhost}" />
+                            </StackPanel>
+                            <ListBox x:Name="RetryList" ItemsSource="{Binding RetryRows}" MaxHeight="300" views:WheelBubbling.Enabled="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,2">
+                                            <CheckBox DockPanel.Dock="Left" IsChecked="{Binding RetryChecked}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                            <Border DockPanel.Dock="Right" Style="{Binding OcrTone, Converter={x:Static views:ToneToChipStyleConverter.Instance}}" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding OcrLabel}" />
+                                            </Border>
+                                            <StackPanel>
+                                                <TextBlock>
+                                                    <Run Text="{Binding SubmissionLabel, Mode=OneWay}" FontWeight="SemiBold" />
+                                                    <Run Text="·" Foreground="{StaticResource Ink3}" />
+                                                    <Run Text="{Binding Title, Mode=OneWay}" Foreground="{StaticResource Ink2}" />
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding RunError}" Style="{StaticResource Hint}" Foreground="{StaticResource DangerText}" TextWrapping="Wrap"
+                                                           Visibility="{Binding RunError, Converter={x:Static views:NullToCollapsedConverter.Instance}}" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <TextBlock Text="{Binding DuplicateUsageWarning}" Style="{StaticResource Hint}" Margin="0,10,0,0" TextWrapping="Wrap" />
+                            <CheckBox IsChecked="{Binding AcknowledgeDuplicateUsage}" Margin="0,8,0,0">
+                                <TextBlock Text="사용량이 다시 들 수 있음을 확인했습니다." TextWrapping="Wrap" />
+                            </CheckBox>
+                            <Button Content="체크한 쪽 다시 보내기" Command="{Binding RetryCheckedCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,10,0,0" TextWrapping="Wrap"
+                                   Text="다른 엔진으로 이어 하려면 ‘제거본 확인 · 승인’에서 남은 쪽을 체크한 뒤 ‘OCR 엔진 고르기’에서 엔진을 바꾸고 ‘OCR 실행’에서 새 실행을 시작하세요. 옮긴 쪽은 이전 실행에서 다시 보내지 않습니다. OCR 결과는 7단계 ‘검토 · 정리’에서 봅니다." />
+                    </StackPanel>
+                </views:StepSection>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

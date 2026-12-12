@@ -1,0 +1,16 @@
+{
+  "app": {
+    "name": "손글",
+    "url": "",
+    "stack": "Windows 데스크톱 앱(WPF, .NET 10)"
+  },
+  "tracks": [
+    "security",
+    "edzip"
+  ],
+  "edzipCase": "C",
+  "teacher": {
+    "dormsHandle": ""
+  },
+  "ownershipConfirmed": true
+}

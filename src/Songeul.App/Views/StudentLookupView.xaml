@@ -1,0 +1,195 @@
+<UserControl x:Class="Songeul.App.Views.StudentLookupView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:Songeul.App.Views">
+    <DockPanel>
+        <views:StepNav DockPanel.Dock="Top" Target="{Binding ElementName=Scroll}" />
+        <ScrollViewer x:Name="Scroll" Style="{StaticResource PageScroll}">
+            <StackPanel>
+                <Border Style="{StaticResource BannerError}" Margin="0,0,0,14" Visibility="{Binding Problem, Converter={x:Static views:NullToCollapsedConverter.Instance}}">
+                    <TextBlock Text="{Binding Problem}" TextWrapping="Wrap" Foreground="{StaticResource DangerText}" />
+                </Border>
+
+                <!-- ① 연결 설정 -->
+                <views:StepSection Number="1" Title="학생 조회 연결 (처음 한 번, 약 5분)" Description="내 Google 계정에 학생 조회용 Apps Script를 만들어 비공개 Google 시트와 연결합니다. 프로그램을 따로 설치할 필요가 없습니다."
+                                   IsDone="{Binding WebAppUrl, Converter={x:Static views:HasValueConverter.Instance}}">
+                    <StackPanel MaxWidth="760" HorizontalAlignment="Left">
+                        <StackPanel.Resources>
+                            <Style x:Key="SetupNo" TargetType="Border">
+                                <Setter Property="Width" Value="24" />
+                                <Setter Property="Height" Value="24" />
+                                <Setter Property="CornerRadius" Value="12" />
+                                <Setter Property="Background" Value="{StaticResource BlueTint}" />
+                                <Setter Property="VerticalAlignment" Value="Top" />
+                                <Setter Property="Margin" Value="0,0,12,0" />
+                            </Style>
+                            <Style x:Key="SetupNoText" TargetType="TextBlock">
+                                <Setter Property="HorizontalAlignment" Value="Center" />
+                                <Setter Property="VerticalAlignment" Value="Center" />
+                                <Setter Property="FontWeight" Value="Bold" />
+                                <Setter Property="FontSize" Value="12" />
+                                <Setter Property="Foreground" Value="{StaticResource BlueStrong}" />
+                            </Style>
+                        </StackPanel.Resources>
+
+                        <DockPanel Margin="0,0,0,14">
+                            <Border Style="{StaticResource SetupNo}"><TextBlock Text="1" Style="{StaticResource SetupNoText}" /></Border>
+                            <StackPanel>
+                                <TextBlock Text="코드를 복사합니다." FontWeight="SemiBold" Margin="0,2,0,6" />
+                                <Button Content="코드 복사" Command="{Binding CopyCodeCommand}" HorizontalAlignment="Left" />
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                           Text="이 PC 전용 교사 토큰이 들어 있는 코드입니다. 다른 사람에게 보내지 마세요. 클립보드 기록에는 남기지 않습니다." />
+                            </StackPanel>
+                        </DockPanel>
+
+                        <DockPanel Margin="0,0,0,14">
+                            <Border Style="{StaticResource SetupNo}"><TextBlock Text="2" Style="{StaticResource SetupNoText}" /></Border>
+                            <StackPanel>
+                                <TextBlock Text="새 Apps Script 프로젝트에 붙여 넣습니다." FontWeight="SemiBold" Margin="0,2,0,6" />
+                                <Button Content="Apps Script 열기" Command="{Binding OpenEditorCommand}" Style="{StaticResource Secondary}" HorizontalAlignment="Left" />
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                           Text="Google 계정으로 로그인하면 새 프로젝트가 열립니다. 편집기 안의 글을 모두 지우고 붙여 넣은 뒤(Ctrl+A → Ctrl+V) 저장합니다(Ctrl+S)." />
+                            </StackPanel>
+                        </DockPanel>
+
+                        <DockPanel Margin="0,0,0,14">
+                            <Border Style="{StaticResource SetupNo}"><TextBlock Text="3" Style="{StaticResource SetupNoText}" /></Border>
+                            <StackPanel>
+                                <TextBlock Text="웹 앱으로 배포합니다." FontWeight="SemiBold" Margin="0,2,0,6" />
+                                <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Ink2}" LineHeight="21"
+                                           Text="오른쪽 위 [배포] → [새 배포] → 유형 선택 톱니바퀴 → [웹 앱]을 고릅니다. ‘다음 사용자 인증 정보로 실행’은 ‘나’, ‘액세스 권한이 있는 사용자’는 ‘모든 사용자’로 두고 [배포]를 누릅니다." />
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                           Text="[액세스 승인]에서 계정을 고르면 ‘Google에서 확인하지 않은 앱’ 화면이 나옵니다. 내가 만든 스크립트라서 나오는 화면입니다. [고급] → [제목 없는 프로젝트(으)로 이동(안전하지 않음)] → [허용]을 누릅니다." />
+                            </StackPanel>
+                        </DockPanel>
+
+                        <DockPanel>
+                            <Border Style="{StaticResource SetupNo}"><TextBlock Text="4" Style="{StaticResource SetupNoText}" /></Border>
+                            <StackPanel>
+                                <TextBlock Text="배포 화면의 웹 앱 URL을 복사해 붙여 넣습니다." FontWeight="SemiBold" Margin="0,2,0,6" />
+                                <TextBox Text="{Binding WebAppUrl, UpdateSourceTrigger=PropertyChanged}" />
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <Button Content="저장하고 연결 확인" Command="{Binding SaveSettingsCommand}" />
+                                    <Button Content="연결 확인" Command="{Binding TestConnectionCommand}" Style="{StaticResource Secondary}" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding ConnectionText}" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{StaticResource Ink2}" />
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                           Text="학교에서 쓰도록 허용한 Google 계정으로 만드세요. 관리자가 ‘모든 사용자’ 공개를 막아 둔 계정이면 학생이 링크를 열 수 없으니, 학교 담당자에게 문의하고 그전까지는 학생 조회를 쓰지 마세요." />
+                                <Expander Margin="0,12,0,0" Foreground="{StaticResource Ink2}">
+                                    <Expander.Header>
+                                        <TextBlock Text="교사 토큰 새로 만들기 (코드가 새어 나갔을 때)" Foreground="{StaticResource Ink2}" />
+                                    </Expander.Header>
+                                    <StackPanel Margin="0,8,0,0">
+                                        <TextBlock Style="{StaticResource Hint}" TextWrapping="Wrap"
+                                                   Text="새 토큰이 든 코드를 복사합니다. Apps Script에 다시 붙여 넣고 [배포 관리]에서 새 버전으로 배포하면 웹 앱 주소와 학생 링크는 그대로 쓰고, 예전 코드의 토큰은 더 쓸 수 없습니다. 같은 프로젝트에 다른 배포가 있으면 보관 처리하세요." />
+                                        <Button Content="교사 토큰 새로 만들기" Command="{Binding RotateTokenCommand}" Style="{StaticResource Ghost}" HorizontalAlignment="Left" Margin="0,8,0,0" />
+                                    </StackPanel>
+                                </Expander>
+                            </StackPanel>
+                        </DockPanel>
+                    </StackPanel>
+                </views:StepSection>
+
+                <!-- ② 개인 링크 -->
+                <views:StepSection Number="2" Title="학생 개인 링크 · QR 카드" Description="학생은 개인 링크(같은 링크를 담은 QR 카드)로 자기 과제의 제출 상태만 봅니다. 시트에는 무작위 ID와 제출 상태만 올라갑니다.">
+                    <StackPanel>
+                        <WrapPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,16,6">
+                                <TextBlock Text="학급" VerticalAlignment="Center" Margin="0,0,6,0" FontWeight="SemiBold" />
+                                <ComboBox ItemsSource="{Binding Classes}" SelectedItem="{Binding SelectedClass}" Width="120" />
+                            </StackPanel>
+                            <Button Content="링크 없는 학생에게 발급" Command="{Binding IssueMissingCommand}" Margin="0,0,6,6" />
+                            <Button Content="QR 카드 인쇄 (A4 2×5)" Command="{Binding PrintCardsCommand}" Style="{StaticResource Secondary}" Margin="0,0,6,6" />
+                        </WrapPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <Button Content="전체 선택" Command="{Binding CheckAllCommand}" Style="{StaticResource SmallSecondary}" Margin="0,0,6,0" />
+                            <Button Content="전체 해제" Command="{Binding UncheckAllCommand}" Style="{StaticResource SmallGhost}" />
+                        </StackPanel>
+                        <ListBox ItemsSource="{Binding Students}" MaxHeight="420" Margin="0,8,0,0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 VirtualizingPanel.IsVirtualizing="True" views:WheelBubbling.Enabled="True">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel>
+                                        <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsChecked}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                        <Button DockPanel.Dock="Right" Content="링크 복사" Style="{StaticResource SmallGhost}" Margin="8,0,0,0"
+                                                Command="{Binding DataContext.CopyLinkCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" />
+                                        <Border DockPanel.Dock="Right" Style="{Binding Tone, Converter={x:Static views:ToneToChipStyleConverter.Instance}}">
+                                            <TextBlock Text="{Binding State}" />
+                                        </Border>
+                                        <TextBlock VerticalAlignment="Center">
+                                            <Run Text="{Binding Caption, Mode=OneWay}" Foreground="{StaticResource Ink3}" />
+                                            <Run Text="{Binding Student.Name, Mode=OneWay}" FontWeight="SemiBold" />
+                                            <Run Text="{Binding Student.StudentNumber, Mode=OneWay}" Foreground="{StaticResource Ink3}" />
+                                            <Run Text="{Binding Withdrawn, Mode=OneWay}" Foreground="#B45309" />
+                                        </TextBlock>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <Expander Margin="0,12,0,0" Foreground="{StaticResource Ink2}">
+                            <Expander.Header>
+                                <TextBlock Text="체크한 학생의 링크 갱신 · 폐기 (잃어버렸을 때)" Foreground="{StaticResource Ink2}" />
+                            </Expander.Header>
+                            <StackPanel Margin="0,8,0,0">
+                                <CheckBox IsChecked="{Binding ConfirmRegenerate}" Margin="0,0,0,8">
+                                    <TextBlock Text="갱신하면 이전 링크와 이미 나눠 준 QR 카드가 무효가 됨을 확인했습니다." TextWrapping="Wrap" />
+                                </CheckBox>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="체크한 학생 링크 갱신" Command="{Binding RegenerateCommand}" Style="{StaticResource Secondary}" />
+                                    <Button Content="체크한 학생 링크 폐기" Command="{Binding RevokeCommand}" Style="{StaticResource Ghost}" />
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0" Text="전출생의 링크는 그대로 둡니다." />
+                            </StackPanel>
+                        </Expander>
+                    </StackPanel>
+                </views:StepSection>
+
+                <!-- ③ 학생 페이지에 보일 과제 -->
+                <views:StepSection Number="3" Title="학생 페이지에 보일 과제" Description="학생 페이지에 위에서부터 이 순서로 보입니다. 체크를 끄면 학생 페이지에서 숨깁니다. 바꾼 뒤 [학생 페이지에 반영]을 누르세요.">
+                    <StackPanel MaxWidth="760" HorizontalAlignment="Left">
+                        <ItemsControl ItemsSource="{Binding LayoutRows}" Focusable="False" IsEnabled="{Binding IsNotBusy}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,6">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="▼" ToolTip="아래로" Style="{StaticResource SmallGhost}" Margin="4,0,0,0"
+                                                    Command="{Binding DataContext.MoveDownCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                            <Button DockPanel.Dock="Right" Content="▲" ToolTip="위로" Style="{StaticResource SmallGhost}" Margin="4,0,0,0"
+                                                    Command="{Binding DataContext.MoveUpCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                            <CheckBox IsChecked="{Binding IsVisible}" VerticalAlignment="Center" Margin="0,0,10,0" ToolTip="학생 페이지에 보이기" />
+                                            <TextBlock Text="{Binding Caption}" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Content="학생 페이지에 반영" Command="{Binding PushLayoutCommand}" HorizontalAlignment="Left" Margin="0,12,0,0" />
+                    </StackPanel>
+                </views:StepSection>
+
+                <!-- ④ 현황 전송 -->
+                <views:StepSection Number="4" Title="제출 현황 전송" Description="지금 고른 과제의 제출 현황을 시트에 올립니다. 정정·추가 제출 뒤에는 ‘보내지 않은 변경’으로 표시되니 다시 보내세요.">
+                    <StackPanel>
+                        <TextBlock Text="{Binding PushState}" TextWrapping="Wrap" Foreground="{StaticResource Ink2}" />
+                        <Button Content="이 과제의 제출 현황 전송" Command="{Binding PushStatusCommand}" HorizontalAlignment="Left" Margin="0,10,0,0" />
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                   Text="4단계에서 문항을 정한 과제는 처리된 제출본의 답(7단계에서 고친 답 기준)도 함께 올라가 학생이 ‘내가 쓴 답 보기’로 확인합니다. 명단의 학번·이름은 올라가지 않고, 답에 학생이 직접 적은 자기 이름·학번은 가려서(홍O동, ****) 올립니다. 과제 순서·보이기도 함께 반영됩니다." />
+                    </StackPanel>
+                </views:StepSection>
+
+                <!-- ⑤ 교사용 제출 현황표 -->
+                <views:StepSection Number="5" Title="제출 현황표" Description="과제(세로)와 학생(가로)별 제출 여부입니다. ○ 제출 · … 확인 중 · ✕ 미제출 · 빈칸은 대상 아님. 이 PC 안에서만 보이고 시트로 보내지 않습니다.">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="학급" VerticalAlignment="Center" Margin="0,0,6,0" FontWeight="SemiBold" />
+                            <ComboBox ItemsSource="{Binding Classes}" SelectedItem="{Binding SelectedClass}" Width="120" />
+                        </StackPanel>
+                        <DataGrid ItemsSource="{Binding StatusTable}" AutoGenerateColumns="True" AutoGeneratingColumn="OnStatusColumn" IsReadOnly="True"
+                                  HeadersVisibility="Column" CanUserSortColumns="False" CanUserReorderColumns="False" MaxHeight="480"
+                                  HorizontalScrollBarVisibility="Auto" views:WheelBubbling.Enabled="True" />
+                    </StackPanel>
+                </views:StepSection>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

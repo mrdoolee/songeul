@@ -1,0 +1,7 @@
+* text=auto
+*.xlsx binary
+*.jpg binary
+*.png binary
+*.pdf binary
+*.onnx binary
+src/Songeul.Infrastructure/Models/** -text

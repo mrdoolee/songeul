@@ -1,0 +1,232 @@
+﻿<Window x:Class="Songeul.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:Songeul.App.Views"
+        Title="손글" Height="900" Width="1440" MinWidth="1100" MinHeight="700" Icon="Assets/app.ico"
+        WindowStartupLocation="CenterScreen" Background="{StaticResource Canvas}"
+        FontFamily="Malgun Gothic" FontSize="13.5" TextOptions.TextFormattingMode="Display">
+    <Window.Resources>
+        <CollectionViewSource x:Key="StepGroups" Source="{Binding Steps}">
+            <CollectionViewSource.GroupDescriptions>
+                <PropertyGroupDescription PropertyName="Group" />
+            </CollectionViewSource.GroupDescriptions>
+        </CollectionViewSource>
+    </Window.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- 사이드바: 단계 메뉴 (준비 → 과제 처리 → 결과 활용) -->
+        <DockPanel x:Name="Sidebar" Grid.Column="0" Background="{StaticResource Navy}"
+                   Width="{Binding IsSidebarCollapsed, Converter={x:Static views:SidebarWidthConverter.Instance}, ConverterParameter=72|268}">
+            <StackPanel DockPanel.Dock="Top" Margin="16,18,16,0">
+                <DockPanel>
+                    <Button x:Name="SidebarToggle" DockPanel.Dock="Right" Command="{Binding ToggleSidebarCommand}" Width="30" Height="30" Padding="0" Margin="0"
+                            Background="#1FFFFFFF" Foreground="White" BorderThickness="0" Cursor="Hand" VerticalAlignment="Center"
+                            ToolTip="단계 메뉴 접기 · 펴기">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border Background="{TemplateBinding Background}" CornerRadius="8">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                            </ControlTemplate>
+                        </Button.Template>
+                        <TextBlock FontSize="14" FontWeight="Bold" Foreground="White">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="«" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsSidebarCollapsed}" Value="True">
+                                            <Setter Property="Text" Value="»" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Button>
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding IsSidebarCollapsed, Converter={x:Static views:FalseToVisibleConverter.Instance}}">
+                        <Image Source="Assets/app.png" Width="38" Height="38" />
+                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="손글" Foreground="White" FontSize="19" FontWeight="Bold" />
+                            <TextBlock Text="학습지 스캔 정리 · 답안 OCR" Foreground="#9EFFFFFF" FontSize="11.5" />
+                        </StackPanel>
+                    </StackPanel>
+                </DockPanel>
+                <Border Margin="0,14,0,0" CornerRadius="6" Background="#14FFFFFF" Padding="11,4" HorizontalAlignment="Left"
+                        Visibility="{Binding IsSidebarCollapsed, Converter={x:Static views:FalseToVisibleConverter.Instance}}">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="8" Height="8" Fill="#34D399" VerticalAlignment="Center" />
+                        <TextBlock Margin="7,0,0,0" Foreground="White" FontSize="12" FontWeight="SemiBold" Text="명단·원본은 이 PC에만 저장" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- 사이드바 아래: 사용 설명서 버튼 · 안내 · 버전 -->
+            <StackPanel DockPanel.Dock="Bottom" Margin="16,10,16,14">
+                <Button x:Name="GuideButton" Click="OnOpenGuide" Height="40" Padding="0" Cursor="Hand" ToolTip="사용 설명서"
+                        Background="White" Foreground="{StaticResource Navy}" BorderThickness="0" AutomationProperties.Name="사용 설명서">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="12">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bg" Property="Opacity" Value="0.88" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="Bg" Property="BorderBrush" Value="White" />
+                                    <Setter TargetName="Bg" Property="BorderThickness" Value="2" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE82D;" FontFamily="Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center" Foreground="{StaticResource Navy}" />
+                        <TextBlock Text="사용 설명서" Margin="8,0,0,0" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" Foreground="{StaticResource Navy}"
+                                   Visibility="{Binding IsSidebarCollapsed, Converter={x:Static views:FalseToVisibleConverter.Instance}}" />
+                    </StackPanel>
+                </Button>
+                <TextBlock Margin="2,10,2,0" Foreground="#73FFFFFF" FontSize="11" TextWrapping="Wrap"
+                           Text="외부 OCR에는 개인정보 영역을 지운 제거본만 보냅니다."
+                           Visibility="{Binding IsSidebarCollapsed, Converter={x:Static views:FalseToVisibleConverter.Instance}}" />
+                <TextBlock Margin="2,8,2,0" Foreground="#59FFFFFF" FontSize="11" Text="{x:Static views:AppDocs.VersionText}" />
+            </StackPanel>
+
+            <ListBox x:Name="StepMenu" ItemsSource="{Binding Source={StaticResource StepGroups}}" SelectedIndex="{Binding SelectedStepIndex}"
+                     Background="Transparent" BorderThickness="0" Margin="10,4,10,0" Padding="0"
+                     ItemContainerStyle="{StaticResource StepItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.GroupStyle>
+                    <GroupStyle>
+                        <GroupStyle.HeaderTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Name}" Style="{StaticResource SideGroup}"
+                                           Visibility="{Binding DataContext.IsSidebarCollapsed, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static views:FalseToVisibleConverter.Instance}}" />
+                            </DataTemplate>
+                        </GroupStyle.HeaderTemplate>
+                    </GroupStyle>
+                </ListBox.GroupStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal" ToolTip="{Binding Label}">
+                            <Border Width="26" Height="26" CornerRadius="8" Background="#1FFFFFFF" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Number}" Foreground="White" FontWeight="Bold" FontSize="12.5" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel Margin="10,0,0,0"
+                                        Visibility="{Binding DataContext.IsSidebarCollapsed, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static views:FalseToVisibleConverter.Instance}}">
+                                <TextBlock Text="{Binding Title}" Foreground="White" FontWeight="SemiBold" FontSize="13.5" />
+                                <TextBlock Text="{Binding Subtitle}" Foreground="#B3FFFFFF" FontSize="11" />
+                            </StackPanel>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+
+        <!-- 본문: 머리(단계·제목·과제) + 화면 + 푸터. 이전·다음은 화면 안 단계 아래(왼쪽·오른쪽)에 둔다. -->
+        <DockPanel Grid.Column="1">
+            <!-- 푸터: 제작자 안내 · 오픈소스 고지 -->
+            <Border x:Name="Footer" DockPanel.Dock="Bottom" Background="{StaticResource Canvas}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="28,9">
+                <TextBlock HorizontalAlignment="Center" FontSize="12" Foreground="{StaticResource Ink3}">
+                    <TextBlock.Resources>
+                        <Style TargetType="Hyperlink">
+                            <Setter Property="Foreground" Value="{StaticResource Ink2}" />
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                            <Setter Property="TextDecorations" Value="Underline" />
+                            <Style.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter Property="Foreground" Value="{StaticResource BlueStrong}" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Resources>
+                    <Run Text="© 2026 Designed &amp; Developed by " /><Hyperlink x:Name="CreditLink" Click="OnOpenCredit" ToolTip="제작자 안내">두리쌤</Hyperlink><Run Text=". All rights reserved. · " /><Hyperlink x:Name="PrivacyLink" Click="OnOpenPrivacy">개인정보 처리방침</Hyperlink><Run Text=" · " /><Hyperlink x:Name="NoticesLink" Click="OnOpenNotices">오픈소스 고지</Hyperlink>
+                </TextBlock>
+            </Border>
+            <Border DockPanel.Dock="Top" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="28,12" MinHeight="61">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal"
+                                    Visibility="{Binding ShowsAssignmentPicker, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="과제" VerticalAlignment="Center" Foreground="{StaticResource Ink2}" FontWeight="SemiBold" Margin="0,0,8,0" />
+                            <ComboBox ItemsSource="{Binding Assignments.Assignments}" SelectedItem="{Binding Assignments.PickedAssignment}" Width="230"
+                                      ToolTip="작업할 과제. 2단계 ‘과제 만들기’에서 만들고 고칩니다.">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock>
+                                            <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" />
+                                            <Run Text="{Binding AssignedOn, Mode=OneWay}" Foreground="{StaticResource Ink3}" />
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Style="{StaticResource ChipBlue}" Padding="12,4">
+                            <TextBlock Text="{Binding CurrentStep.Crumb}" />
+                        </Border>
+                        <TextBlock Text="{Binding CurrentStep.Title}" Style="{StaticResource PageTitle}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding CurrentStep.Subtitle}" Style="{StaticResource Hint}" Margin="12,2,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+            <TabControl x:Name="MainTabs" SelectedIndex="{Binding SelectedStepIndex}" Background="Transparent" BorderThickness="0" Padding="0"
+                        views:StepNav.NextScreenTitle="{Binding NextStep.Label}" views:StepNav.PreviousScreenTitle="{Binding PreviousStep.Label}">
+                <TabControl.ItemContainerStyle>
+                    <Style TargetType="TabItem">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                    </Style>
+                </TabControl.ItemContainerStyle>
+                <TabItem Header="학기 · 명단">
+                    <views:RosterView DataContext="{Binding Roster}" />
+                </TabItem>
+                <TabItem Header="과제 만들기">
+                    <views:AssignmentsView DataContext="{Binding Assignments}" />
+                </TabItem>
+                <TabItem Header="스캔 가져오기">
+                    <views:ScanImportView DataContext="{Binding ScanImport}" />
+                </TabItem>
+                <TabItem Header="영역 · 문항">
+                    <views:RegionsView DataContext="{Binding Assignments}" />
+                </TabItem>
+                <TabItem Header="학생 연결">
+                    <views:LinkingView DataContext="{Binding Linking}" />
+                </TabItem>
+                <TabItem Header="답안 OCR">
+                    <views:OcrView DataContext="{Binding Ocr}" />
+                </TabItem>
+                <TabItem Header="검토 · 정리">
+                    <views:ReviewView DataContext="{Binding Review}" />
+                </TabItem>
+                <TabItem Header="누적 · 출력">
+                    <views:AccumulateView DataContext="{Binding Accumulate}" />
+                </TabItem>
+                <TabItem Header="학생 조회">
+                    <views:StudentLookupView DataContext="{Binding Lookup}" />
+                </TabItem>
+            </TabControl>
+        </DockPanel>
+
+        <!-- 알림 토스트: 오른쪽 아래. 닫기 버튼 없이 몇 초 뒤 사라지고, 작업 중에는 끝날 때까지 떠 있다. -->
+        <Border x:Name="Toast" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,50"
+                MaxWidth="440" MinWidth="260" Padding="16,12" CornerRadius="12" Background="{StaticResource Navy}"
+                Visibility="Collapsed" Opacity="0" IsHitTestVisible="False" Panel.ZIndex="100">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="18" ShadowDepth="3" Opacity="0.28" />
+            </Border.Effect>
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,6"
+                            Visibility="{Binding IsWorking, Converter={StaticResource BoolToVisibility}}">
+                    <Ellipse Width="8" Height="8" Fill="#60A5FA" VerticalAlignment="Center" />
+                    <TextBlock Text="작업 중" Foreground="#BFDBFE" FontWeight="Bold" FontSize="12" Margin="7,0,0,0" />
+                </StackPanel>
+                <TextBlock x:Name="ToastText" Text="{Binding StatusMessage}" Foreground="White" FontSize="13" TextWrapping="Wrap" />
+                <ProgressBar IsIndeterminate="True" Height="4" Margin="0,10,0,0" Foreground="#60A5FA" Background="#33FFFFFF" BorderThickness="0"
+                             Visibility="{Binding IsWorking, Converter={StaticResource BoolToVisibility}}" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

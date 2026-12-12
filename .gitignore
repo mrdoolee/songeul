@@ -1,0 +1,33 @@
+# Real student data: never commit
+sample_data/
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+artifacts/
+
+# Local app data and secrets
+*.db
+*.db-shm
+*.db-wal
+.env
+.clasprc.json
+.claude/settings.local.json
+
+# rhwp CLI (scripts/fetch-rhwp.ps1로 받음, SHA-256 고정)
+tools/rhwp/
+
+# dorms-check 점검 결과
+.dorms-check/
+
+# 교사마다 다른 Apps Script 프로젝트 연결
+gas/.clasp.json
+.dorms-check/private/
+
+# 랜딩 페이지 빌드
+landing/node_modules/
+landing/dist/

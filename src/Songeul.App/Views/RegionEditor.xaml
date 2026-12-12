@@ -1,0 +1,42 @@
+<UserControl x:Class="Songeul.App.Views.RegionEditor"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:Songeul.App.Views">
+    <Border BorderBrush="#BBB" BorderThickness="1" Background="#F4F4F4">
+        <DockPanel>
+            <!-- 확대 도구는 스캔을 가리지 않게 위쪽 따로 된 줄에 둔다. -->
+            <Border x:Name="ZoomBar" DockPanel.Dock="Top" Padding="8,4" Background="White" BorderBrush="#DDD" BorderThickness="0,0,0,1" Visibility="Collapsed">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button x:Name="ZoomOutButton" Content="−" Width="30" Style="{StaticResource SmallSecondary}" Margin="0" Click="OnZoomOut" ToolTip="축소 (Ctrl+휠 아래)" />
+                        <TextBlock x:Name="ZoomText" Text="100%" Width="50" TextAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" />
+                        <Button x:Name="ZoomInButton" Content="+" Width="30" Style="{StaticResource SmallSecondary}" Margin="0" Click="OnZoomIn" ToolTip="확대 (Ctrl+휠 위)" />
+                        <Button Content="맞춤" Style="{StaticResource SmallGhost}" Margin="6,0,0,0" Click="OnZoomFit" ToolTip="쪽 전체가 보이게 맞춥니다." />
+                    </StackPanel>
+                    <TextBlock Text="Ctrl+휠: 확대·축소 · 확대한 뒤 오른쪽 버튼으로 끌면 화면 이동" Foreground="Gray" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+            </Border>
+            <Grid>
+                <TextBlock x:Name="Hint" Text="기준 이미지를 고르면 여기에 표시됩니다. 이미지 위를 끌어서 영역을 그리세요."
+                           Foreground="Gray" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" Margin="12" />
+                <!-- 확대하면 스크롤로 움직인다. 맞춤 크기에서는 휠이 바깥 페이지로 넘어간다. -->
+                <ScrollViewer x:Name="View" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Focusable="False"
+                              SizeChanged="OnViewSizeChanged"
+                              PreviewMouseRightButtonDown="OnPanStart" PreviewMouseMove="OnPanMove" PreviewMouseRightButtonUp="OnPanEnd"
+                              views:WheelBubbling.Enabled="True">
+                    <Grid x:Name="Surface" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Grid.LayoutTransform>
+                            <ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1" />
+                        </Grid.LayoutTransform>
+                        <Image x:Name="PageImage" Stretch="Fill" />
+                        <Canvas x:Name="Overlay" IsHitTestVisible="False" />
+                        <Canvas x:Name="Input" Background="Transparent"
+                                MouseLeftButtonDown="OnMouseDown" MouseMove="OnMouseMove" MouseLeftButtonUp="OnMouseUp">
+                            <Rectangle x:Name="Rubber" Stroke="DodgerBlue" StrokeThickness="3" StrokeDashArray="4 2" Visibility="Collapsed" />
+                        </Canvas>
+                    </Grid>
+                </ScrollViewer>
+            </Grid>
+        </DockPanel>
+    </Border>
+</UserControl>

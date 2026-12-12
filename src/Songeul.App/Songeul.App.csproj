@@ -1,0 +1,41 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Songeul.Core\Songeul.Core.csproj" />
+    <ProjectReference Include="..\Songeul.Infrastructure\Songeul.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="QRCoder" Version="1.9.0" />
+  </ItemGroup>
+
+  <!-- HWPX 변환기(rhwp, MIT). scripts/fetch-rhwp.ps1로 tools/rhwp에 받는다. -->
+  <ItemGroup Condition="Exists('$(MSBuildThisFileDirectory)..\..\tools\rhwp\rhwp.exe')">
+    <None Include="$(MSBuildThisFileDirectory)..\..\tools\rhwp\**\*" Link="tools\rhwp\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <AssemblyName>Songeul</AssemblyName>
+    <RootNamespace>Songeul.App</RootNamespace>
+  </PropertyGroup>
+
+  <!-- 앱 안 사용 설명서·오픈소스 고지: 설치본에 함께 넣는 문서와 같은 파일을 묻어 둔다. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\docs\guide\사용 안내.md" LogicalName="Songeul.Guide.md" />
+    <EmbeddedResource Include="..\..\docs\privacy-policy.md" LogicalName="Songeul.Privacy.md" />
+    <EmbeddedResource Include="..\..\THIRD_PARTY_NOTICES.md" LogicalName="Songeul.Notices.md" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\app.png" />
+    <Resource Include="Assets\app.ico" />
+  </ItemGroup>
+
+</Project>

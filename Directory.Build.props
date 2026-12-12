@@ -1,0 +1,12 @@
+﻿<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Version>0.1.0</Version>
+    <Product>손글</Product>
+    <Company>두리쌤</Company>
+    <Copyright>© 2026 두리쌤</Copyright>
+  </PropertyGroup>
+</Project>

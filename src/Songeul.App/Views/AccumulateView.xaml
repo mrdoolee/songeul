@@ -1,0 +1,89 @@
+<UserControl x:Class="Songeul.App.Views.AccumulateView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="clr-namespace:Songeul.App.Views">
+    <DockPanel>
+        <views:StepNav DockPanel.Dock="Top" Target="{Binding ElementName=Scroll}" />
+        <ScrollViewer x:Name="Scroll" Style="{StaticResource PageScroll}">
+            <StackPanel>
+                <Border Style="{StaticResource BannerError}" Margin="0,0,0,14" Visibility="{Binding Problem, Converter={x:Static views:NullToCollapsedConverter.Instance}}">
+                    <TextBlock Text="{Binding Problem}" TextWrapping="Wrap" Foreground="{StaticResource DangerText}" />
+                </Border>
+
+                <!-- ① 과제별 -->
+                <views:StepSection Number="1" Title="이 과제 결과 내보내기" Description="지금 고른 과제의 답을 학생당 한 행으로 내보냅니다. 교사가 고친 답이 반영되고, 학생별로 현재 제출본만 씁니다.">
+                    <StackPanel>
+                        <TextBlock Margin="0,0,0,8" Foreground="{StaticResource Ink2}" FontWeight="SemiBold">
+                            <Run Text="과제:" />
+                            <Run Text="{Binding Assignment.Name, Mode=OneWay, TargetNullValue='위 ‘과제’ 칸에서 고르세요'}" />
+                        </TextBlock>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="XLSX로 내보내기" Command="{Binding ExportAssignmentXlsxCommand}" />
+                            <Button Content="HWPX로 내보내기" Command="{Binding ExportAssignmentHwpxCommand}" Style="{StaticResource Secondary}" />
+                        </StackPanel>
+                        <CheckBox Content="HWPX를 학생당 한 파일로 (끄면 학생별 구획을 담은 한 문서)" IsChecked="{Binding OnePerStudent}" Margin="0,10,0,0" />
+                    </StackPanel>
+                </views:StepSection>
+
+                <!-- ② 학기 누적 확인 -->
+                <views:StepSection Number="2" Title="학생별 누적 확인" Description="학생을 고르면 이번 학기 과제의 답이 날짜순으로 모여 보입니다. 4단계 ‘영역 · 문항’에서 같은 ‘누적 관찰 문항’에 이어 붙인 답끼리 모입니다.">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Summary}" Style="{StaticResource Hint}" Margin="0,0,0,8" />
+                        <Grid Height="{Binding ViewportHeight, ElementName=Scroll, Converter={x:Static views:ViewportFitConverter.Instance}, ConverterParameter=260}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="250" />
+                                <ColumnDefinition Width="14" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <ListBox ItemsSource="{Binding Students}" SelectedItem="{Binding SelectedStudent}" VirtualizingPanel.IsVirtualizing="True" views:WheelBubbling.Enabled="True">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock>
+                                            <Run Text="{Binding ClassLabel, Mode=OneWay}" Foreground="{StaticResource Ink3}" />
+                                            <Run Text="{Binding StudentNumber, Mode=OneWay}" />
+                                            <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" />
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <DataGrid Grid.Column="2" ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry}" AutoGenerateColumns="False" IsReadOnly="True"
+                                      HeadersVisibility="Column" RowHeight="NaN" MinRowHeight="32" views:WheelBubbling.Enabled="True">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="날짜" Binding="{Binding Date}" Width="96" />
+                                    <DataGridTextColumn Header="과제" Binding="{Binding AssignmentName}" Width="110" />
+                                    <DataGridTextColumn Header="누적 관찰 문항" Binding="{Binding Common}" Width="120" />
+                                    <DataGridTextColumn Header="답" Binding="{Binding Answer}" Width="*">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap" /></Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTemplateColumn Header="">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Button Content="원본" Style="{StaticResource SmallGhost}" Margin="0"
+                                                        Command="{Binding DataContext.OpenOriginalCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </StackPanel>
+                </views:StepSection>
+
+                <!-- ③ 학기 누적 내보내기 -->
+                <views:StepSection Number="3" Title="학기 누적 내보내기" Description="이번 학기 모든 과제의 누적 답을 학생·과제당 한 행으로 내보냅니다.">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="누적 XLSX로 내보내기" Command="{Binding ExportCumulativeXlsxCommand}" />
+                            <Button Content="누적 HWPX로 내보내기" Command="{Binding ExportCumulativeHwpxCommand}" Style="{StaticResource Secondary}" />
+                        </StackPanel>
+                        <CheckBox Content="HWPX를 학생당 한 파일로 (끄면 학생별 구획을 담은 한 문서)" IsChecked="{Binding OnePerStudent}" Margin="0,10,0,0" />
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
+                                   Text="학번과 답은 텍스트 칸으로 저장해 앞자리 0과 줄바꿈이 그대로 남습니다. HWPX는 이 PC에서 rhwp로 만듭니다." />
+                    </StackPanel>
+                </views:StepSection>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>
