@@ -1,9 +1,10 @@
-import { Hero } from "@/components/ui/hero-with-group-of-images-text-and-two-buttons";
+import { Hero } from "@/components/landing/hero";
 import {
   DownloadSection,
   EngineSection,
   FlowSection,
   PrivacySection,
+  ScreensSection,
   SiteFooter,
   SiteHeader,
 } from "@/components/landing/sections";
@@ -16,12 +17,13 @@ export default function App() {
       </a>
       <SiteHeader />
       <main id="main">
-        <div id="top" className="bg-[linear-gradient(180deg,#e8eef5_0%,var(--canvas)_70%)]">
+        <div id="top">
           <Hero />
         </div>
         <FlowSection />
-        <EngineSection />
+        <ScreensSection />
         <PrivacySection />
+        <EngineSection />
         <DownloadSection />
       </main>
       <SiteFooter />

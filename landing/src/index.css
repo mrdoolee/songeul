@@ -1,81 +1,133 @@
 @import "tailwindcss";
 
-/* 앱(src/Songeul.App/Themes/Theme.xaml)의 토큰을 따른다: 남색 사이드바, 회청색 바탕, 파란 강조, 흰 카드. */
+/*
+ * 손글 랜딩. 앱(src/Songeul.App/Themes/Theme.xaml)의 남색·파랑을 그대로 쓰고,
+ * 학습지 종이(차가운 흰색, 옅은 파란 괘선)와 스캐너 책상(짙은 남색)을 두 바탕으로 삼는다.
+ */
 :root {
+  --desk: #0d2540;
   --navy: #12304f;
   --navy-2: #1b3f66;
-  --canvas: #f2f5f8;
   --blue: #3b7dd8;
   --blue-strong: #2f68b3;
-  --ink: #181c1e;
-  --ink-2: #43474e;
-  --ink-3: #5f646c;
-  --line: #e2e8f0;
-  --teal: #22c1a3;
-
-  --background: var(--canvas);
-  --foreground: var(--ink);
-  --card: #ffffff;
-  --primary: var(--blue);
-  --primary-foreground: #ffffff;
-  --secondary: #e4ebf3;
-  --secondary-foreground: var(--navy);
-  --muted: #e9eef4;
-  --muted-foreground: var(--ink-3);
-  --accent: #e7eff9;
-  --accent-foreground: var(--blue-strong);
-  --destructive: #dc2626;
-  --destructive-foreground: #ffffff;
-  --border: var(--line);
-  --input: #cfd8e3;
-  --ring: var(--blue);
+  --beam: #7fb2f2;
+  --paper: #f8fafd;
+  --rule: #dbe4ef;
+  --canvas: #eef2f7;
+  --graphite: #2a3340;
+  --ink: #161b22;
+  --ink-2: #444b55;
+  --ink-3: #66707c;
+  --line: #d6dee8;
+  --hatch: #12304f;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-ring-offset-background: var(--background);
+  --color-desk: var(--desk);
   --color-navy: var(--navy);
   --color-navy-2: var(--navy-2);
+  --color-blue: var(--blue);
+  --color-blue-strong: var(--blue-strong);
+  --color-beam: var(--beam);
+  --color-paper: var(--paper);
+  --color-rule: var(--rule);
+  --color-canvas: var(--canvas);
+  --color-graphite: var(--graphite);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
-  --color-blue-strong: var(--blue-strong);
-  --color-teal: var(--teal);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
   --font-sans: "IBM Plex Sans KR", "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", system-ui, sans-serif;
-  --font-serif: "Gowun Batang", "Batang", "바탕", serif;
+  --font-display: var(--font-sans);
+  --font-hand: "Nanum Pen Script", "Malgun Gothic", cursive;
 }
 
 @layer base {
-  * { border-color: var(--border); }
+  * { border-color: var(--line); }
   html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
   body {
     margin: 0;
-    background: var(--background);
-    color: var(--foreground);
+    background: var(--canvas);
+    color: var(--ink);
     font-family: var(--font-sans);
     word-break: keep-all;
     overflow-wrap: anywhere;
+    -webkit-font-smoothing: antialiased;
   }
-  ::selection { background: rgba(59, 125, 216, 0.22); }
+  ::selection { background: rgba(59, 125, 216, 0.24); }
   h1, h2, h3 { text-wrap: balance; }
   p, dd, li { text-wrap: pretty; }
-  :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 4px; }
 }
+
+/* 학습지 종이: 옅은 모눈. */
+.paper-grid {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--rule) 1px, transparent 1px),
+    linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+  background-size: 22px 22px;
+  background-position: -1px -1px;
+}
+
+/* 지운 칸: 남색 빗금. 앱이 개인정보 영역을 지우는 자리. */
+.redacted {
+  background-color: var(--hatch);
+  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.13) 0 2px, transparent 2px 7px);
+}
+
+/* ---- 첫 화면: 스캐너 장면 ---- */
+.scanner-frame {
+  border-radius: 10px;
+  background:
+    linear-gradient(var(--beam), var(--beam)) top left / 22px 2px no-repeat,
+    linear-gradient(var(--beam), var(--beam)) top left / 2px 22px no-repeat,
+    linear-gradient(var(--beam), var(--beam)) top right / 22px 2px no-repeat,
+    linear-gradient(var(--beam), var(--beam)) top right / 2px 22px no-repeat,
+    linear-gradient(var(--beam), var(--beam)) bottom left / 22px 2px no-repeat,
+    linear-gradient(var(--beam), var(--beam)) bottom left / 2px 22px no-repeat,
+    linear-gradient(var(--beam), var(--beam)) bottom right / 22px 2px no-repeat,
+    linear-gradient(var(--beam), var(--beam)) bottom right / 2px 22px no-repeat,
+    rgba(127, 178, 242, 0.05);
+  box-shadow: 0 0 60px -10px rgba(59, 125, 216, 0.45);
+}
+.sheet-beam {
+  position: absolute;
+  left: -2%;
+  right: -2%;
+  height: 16%;
+  top: -16%;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgba(127, 178, 242, 0.28) 65%, rgba(190, 220, 255, 0.95) 95%, transparent);
+  box-shadow: 0 6px 18px rgba(127, 178, 242, 0.6);
+  animation: sheet-beam 1.5s cubic-bezier(0.45, 0, 0.4, 1) 0.65s 1 forwards;
+}
+@keyframes sheet-beam {
+  0% { top: -16%; opacity: 1; }
+  90% { opacity: 1; }
+  100% { top: 104%; opacity: 0; }
+}
+.ocr-live { animation: ocr-pulse 0.9s ease-in-out infinite alternate; }
+.flow-dash { animation: flow-dash 0.6s linear infinite; }
+@keyframes flow-dash { to { stroke-dashoffset: -10; } }
+@keyframes ocr-pulse {
+  from { box-shadow: 0 0 0 0 rgba(59, 125, 216, 0.7); }
+  to { box-shadow: 0 0 0 7px rgba(59, 125, 216, 0); }
+}
+.cell-in { animation: cell-in 0.6s ease-out both; }
+@keyframes cell-in {
+  0% { opacity: 0; transform: translateY(4px); background-color: rgba(59, 125, 216, 0.25); }
+  60% { opacity: 1; transform: none; background-color: rgba(59, 125, 216, 0.18); }
+  100% { background-color: transparent; }
+}
+
+/* ---- 실제 화면 캐러셀: 자동 넘김 진행 막대 ---- */
+.slide-progress { transform-origin: left center; animation: slide-progress var(--slide-ms, 5000ms) linear forwards; }
+@keyframes slide-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .sheet-beam { display: none; }
+  .ocr-live, .cell-in, .flow-dash { animation: none; }
+  .slide-progress { animation: none; transform: scaleX(0); }
 }
