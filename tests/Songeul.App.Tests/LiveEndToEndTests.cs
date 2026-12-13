@@ -26,9 +26,9 @@ public sealed class LiveEndToEndTests
 {
     private static readonly string? Engine = Environment.GetEnvironmentVariable("SONGEUL_E2E_ENGINE");
 
-    private sealed record Student(string Number, int No, string Name, string Leaf, string Weather, string Feeling);
+    internal sealed record Student(string Number, int No, string Name, string Leaf, string Weather, string Feeling);
 
-    private static readonly Student[] Students =
+    internal static readonly Student[] Students =
     [
         new("2101", 1, "김가상", "둥글고 가장자리가 톱니 모양이다", "맑고 바람이 조금 불었다", "식물이 빛 쪽으로 자라는 것이 신기했다"),
         new("2102", 2, "이가상", "길쭉하고 끝이 뾰족하다", "흐리고 습했다", "잎맥이 생각보다 촘촘해서 놀랐다"),
@@ -206,7 +206,7 @@ public sealed class LiveEndToEndTests
     }
 
     /// <summary>한 학생의 3쪽(쪽마다 칸 목록).</summary>
-    private static List<(double, double, double, double, string, bool)>[] Sheet(Student s) =>
+    internal static List<(double, double, double, double, string, bool)>[] Sheet(Student s) =>
     [
         [
             (0.06, 0.04, 0.5, 0.04, "식물 관찰 학습지 (1/3)", false),

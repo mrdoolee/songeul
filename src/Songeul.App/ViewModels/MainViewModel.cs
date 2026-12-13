@@ -309,7 +309,7 @@ public sealed partial class MainViewModel : ObservableObject
             new AccumulateViewModel(assignmentRepo, rosterRepo, overview, new Infrastructure.Export.HwpxExporter(processes), dialogs),
             new StudentLookupViewModel(rosterRepo, lookupRepo,
                 new Infrastructure.Lookup.StudentLookupService(lookupRepo, new Infrastructure.Lookup.GasClient(http), overview, assignmentRepo, rosterRepo),
-                secrets, dialogs, print ?? new PrintPreview()));
+                secrets, dialogs, print ?? new PrintPreview(), new Infrastructure.Export.HwpxExporter(processes)));
     }
 
     private void OnChildChanged(object? sender, PropertyChangedEventArgs e)

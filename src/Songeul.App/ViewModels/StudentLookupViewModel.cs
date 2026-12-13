@@ -8,6 +8,7 @@ using Songeul.Infrastructure.Export;
 using Songeul.Infrastructure.Lookup;
 using Songeul.Infrastructure.Ocr;
 using Songeul.Infrastructure.Storage;
+using Songeul.Infrastructure.Xlsx;
 
 namespace Songeul.App.ViewModels;
 
@@ -46,12 +47,22 @@ public sealed partial class StudentLookupViewModel : ObservableObject
     public const string UrlKey = "gas-webapp-url";
     public const string TokenKey = "gas-teacher-token";
 
+    /// <summary>학급 고르기의 맨 앞 선택지: 모든 학급의 학생을 학급 이름과 함께 보인다.</summary>
+    public const string AllClasses = "전체";
+
+    private const string XlsxFilter = "Excel 통합 문서 (*.xlsx)|*.xlsx";
+    private const string HwpxFilter = "한/글 문서 (*.hwpx)|*.hwpx";
+
     private readonly RosterRepository _roster;
     private readonly LookupRepository _codes;
     private readonly StudentLookupService _service;
     private readonly SecretStore _secrets;
     private readonly IFileDialogService _dialogs;
     private readonly IPrintPreview _print;
+    private readonly HwpxExporter? _hwpx;
+
+    /// <summary>Refresh가 학급 목록을 다시 채우는 동안 콤보 상자가 바꾸는 선택에 반응하지 않는다.</summary>
+    private bool _refreshing;
 
     public ObservableCollection<LookupRow> Students { get; } = [];
     public ObservableCollection<string> Classes { get; } = [];
@@ -64,7 +75,7 @@ public sealed partial class StudentLookupViewModel : ObservableObject
 
     [ObservableProperty] private Term? _term;
     [ObservableProperty] private Assignment? _assignment;
-    [ObservableProperty] private string? _selectedClass;
+    [ObservableProperty] private string? _selectedClass = AllClasses;
     [ObservableProperty] private string? _webAppUrl;
     [ObservableProperty] private string? _connectionText;
     [ObservableProperty] private bool _confirmRegenerate;
@@ -73,8 +84,10 @@ public sealed partial class StudentLookupViewModel : ObservableObject
     [ObservableProperty] private string? _statusMessage;
     [ObservableProperty] private string? _pushState;
 
-    public StudentLookupViewModel(RosterRepository roster, LookupRepository codes, StudentLookupService service, SecretStore secrets, IFileDialogService dialogs, IPrintPreview print)
+    public StudentLookupViewModel(RosterRepository roster, LookupRepository codes, StudentLookupService service, SecretStore secrets, IFileDialogService dialogs, IPrintPreview print,
+        HwpxExporter? hwpx = null)
     {
+        _hwpx = hwpx;
         _roster = roster;
         _codes = codes;
         _service = service;
@@ -107,7 +120,10 @@ public sealed partial class StudentLookupViewModel : ObservableObject
         BuildStatusTable(t);
     }
 
-    /// <summary>제출 현황표를 다시 만든다. 학급을 고르지 않으면 모든 학급의 학생을 학급 이름과 함께 보인다.</summary>
+    /// <summary>고른 학급. ‘전체’(또는 아직 고르지 않음)면 null.</summary>
+    private string? ClassFilter => SelectedClass is null || SelectedClass == AllClasses ? null : SelectedClass;
+
+    /// <summary>제출 현황표를 다시 만든다. ‘전체’면 모든 학급의 학생을 학급 이름과 함께 보인다.</summary>
     private void BuildStatusTable(Term t)
     {
         var students = Students.Select(s => s.Student).ToList();
@@ -117,7 +133,7 @@ public sealed partial class StudentLookupViewModel : ObservableObject
         {
             var s = students[i];
             var head = $"{(s.Number is int n ? n.ToString(System.Globalization.CultureInfo.InvariantCulture) : s.StudentNumber)} {s.Name}";
-            table.Columns.Add(new System.Data.DataColumn("c" + i.ToString(System.Globalization.CultureInfo.InvariantCulture)) { Caption = SelectedClass is null ? $"{s.ClassLabel} {head}" : head });
+            table.Columns.Add(new System.Data.DataColumn("c" + i.ToString(System.Globalization.CultureInfo.InvariantCulture)) { Caption = ClassFilter is null ? $"{s.ClassLabel} {head}" : head });
         }
         foreach (var row in _service.StatusGrid(t, students))
         {
@@ -127,6 +143,57 @@ public sealed partial class StudentLookupViewModel : ObservableObject
             table.Rows.Add(values);
         }
         StatusTable = table.DefaultView;
+    }
+
+    /// <summary>지금 보이는 제출 현황표(고른 학급, 학생당 한 행)를 내보낼 표로.</summary>
+    private (ExportTable Table, string Stem)? StatusExport()
+    {
+        if (Term is not Term t) return null;
+        var students = Students.Select(s => s.Student).ToList();
+        var scope = ClassFilter ?? "전체";
+        var stem = AssignmentFolders.SafeName($"{t.SchoolYear}-{t.Semester}_제출현황_{scope}");
+        return (StudentLookupService.StatusExportTable("제출 현황", students, _service.StatusGrid(t, students), withClass: ClassFilter is null), stem);
+    }
+
+    [RelayCommand]
+    private void ExportStatusXlsx()
+    {
+        Problem = null;
+        if (StatusExport() is not var (table, stem)) return;
+        if (table.Rows.Count <= 1) { Problem = "내보낼 학생이 없습니다."; return; }
+        var path = _dialogs.PickSavePath(stem + ".xlsx", XlsxFilter);
+        if (path is null) return;
+        try
+        {
+            TableXlsxWriter.Write(path, [table]);
+            StatusMessage = $"제출 현황표를 저장했습니다: {System.IO.Path.GetFileName(path)}";
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+            Problem = "저장하지 못했습니다: " + ex.Message;
+        }
+    }
+
+    [RelayCommand]
+    private async Task ExportStatusHwpx()
+    {
+        Problem = null;
+        if (StatusExport() is not var (table, stem) || Term is not Term t) return;
+        if (table.Rows.Count <= 1) { Problem = "내보낼 학생이 없습니다."; return; }
+        if (_hwpx is null || !_hwpx.Available) { Problem = "HWPX 변환기(rhwp)를 찾을 수 없습니다. 앱을 다시 설치하세요."; return; }
+        var path = _dialogs.PickSavePath(stem + ".hwpx", HwpxFilter);
+        if (path is null) return;
+        IsBusy = true;
+        try
+        {
+            var title = $"{t} 제출 현황 ({ClassFilter ?? "전체 학급"})";
+            Problem = await _hwpx.WriteTableAsync(path, title, table, [StudentLookupService.StatusLegend], landscape: true, CancellationToken.None);
+            if (Problem is null) StatusMessage = $"제출 현황표를 저장했습니다: {System.IO.Path.GetFileName(path)}";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     [RelayCommand]
@@ -210,7 +277,10 @@ public sealed partial class StudentLookupViewModel : ObservableObject
             StatusMessage = $"지운 과제 일부를 학생 조회 시트에서 아직 지우지 못했습니다({error}).";
     }
 
-    partial void OnSelectedClassChanged(string? value) => Refresh();
+    partial void OnSelectedClassChanged(string? value)
+    {
+        if (!_refreshing) Refresh();
+    }
     partial void OnAssignmentChanged(Assignment? value) => UpdatePushState();
 
     public void Refresh()
@@ -218,14 +288,26 @@ public sealed partial class StudentLookupViewModel : ObservableObject
         Students.Clear();
         if (Term is not Term t) return;
         var all = _roster.Load(t);
-        var classes = all.Select(s => s.ClassLabel).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
-        if (!Classes.SequenceEqual(classes))
+        var classes = all.Select(s => s.ClassLabel).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).Prepend(AllClasses).ToList();
+        _refreshing = true;
+        try
         {
-            Classes.Clear();
-            foreach (var c in classes) Classes.Add(c);
+            var keep = SelectedClass;
+            if (!Classes.SequenceEqual(classes))
+            {
+                Classes.Clear();
+                foreach (var c in classes) Classes.Add(c);
+            }
+            // 고른 학급이 없어졌거나 아직 고르지 않았으면 ‘전체’로 둔다.
+            SelectedClass = keep is not null && Classes.Contains(keep) ? keep : AllClasses;
         }
+        finally
+        {
+            _refreshing = false;
+        }
+        var filter = ClassFilter;
         var codes = _codes.List(t).ToDictionary(c => c.StudentId);
-        foreach (var s in ResultExport.Ordered(all).Where(s => SelectedClass is null || s.ClassLabel == SelectedClass))
+        foreach (var s in ResultExport.Ordered(all).Where(s => filter is null || s.ClassLabel == filter))
             Students.Add(new LookupRow { Student = s, Code = codes.GetValueOrDefault(s.StudentId), WebAppUrl = _secrets.Get(UrlKey) });
         UpdatePushState();
         BuildStatusTable(t);

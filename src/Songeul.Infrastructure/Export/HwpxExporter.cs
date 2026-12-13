@@ -44,6 +44,31 @@ public sealed class HwpxExporter(IProcessRunner runner, string? rhwpPath = null)
         };
     }
 
+    /// <summary>
+    /// 표 하나짜리 문서 명세: 위에 문단(설명·범례)을 두고 표를 놓는다. landscape면 A4 가로(열이 많은 현황표용).
+    /// </summary>
+    public static JsonObject TableSpec(string title, ExportTable table, IReadOnlyList<string> notes, bool landscape)
+    {
+        var blocks = new JsonArray();
+        foreach (var n in notes) blocks.Add(Paragraph(n));
+        var rows = new JsonArray(new JsonArray(table.Header.Select(h => (JsonNode)JsonValue.Create(Clean(h))!).ToArray()));
+        foreach (var r in table.Rows) rows.Add(new JsonArray(r.Select(c => (JsonNode)JsonValue.Create(Clean(c))!).ToArray()));
+        blocks.Add(new JsonObject { ["type"] = "table", ["cell_align"] = "center", ["rows"] = rows });
+        var spec = new JsonObject
+        {
+            ["version"] = "1",
+            ["title"] = title,
+            ["font"] = "맑은 고딕",
+            ["blocks"] = blocks,
+        };
+        if (landscape) spec["page_size"] = new JsonObject { ["width_mm"] = 297, ["height_mm"] = 210 };
+        return spec;
+    }
+
+    /// <summary>표 하나짜리 문서를 만든다. 실패하면 이유를 돌려준다.</summary>
+    public async Task<string?> WriteTableAsync(string path, string title, ExportTable table, IReadOnlyList<string> notes, bool landscape, CancellationToken cancellation)
+        => await RunAsync(TableSpec(title, table, notes, landscape), path, cancellation).ConfigureAwait(false);
+
     private static JsonObject Paragraph(string text) => new() { ["type"] = "paragraph", ["text"] = Clean(text) };
 
     private static string Clean(string text) => text.Replace("\r\n", "\n").Replace('\r', '\n');

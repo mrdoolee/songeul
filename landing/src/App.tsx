@@ -4,6 +4,7 @@ import {
   EngineSection,
   FlowSection,
   PrivacySection,
+  VideoSection,
   ScreensSection,
   SiteFooter,
   SiteHeader,
@@ -21,6 +22,7 @@ export default function App() {
           <Hero />
         </div>
         <FlowSection />
+        <VideoSection />
         <ScreensSection />
         <PrivacySection />
         <EngineSection />

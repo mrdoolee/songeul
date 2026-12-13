@@ -17,7 +17,7 @@
                 </Border>
 
                 <!-- ① 대조·수정 -->
-                <views:StepSection Number="1" Title="원본과 OCR 결과 대조 · 답 고치기" Description="제출 건을 고르면 원본(왼쪽)과 OCR 결과(오른쪽)가 나란히 보입니다. 확대한 원본은 끌어서 옮겨 봅니다. 놓친 부분은 ‘박스 지정’을 켜고 원본 위를 끌면 그 영역만 다시 읽습니다.">
+                <views:StepSection Number="1" Title="원본과 OCR 결과 대조 · 답 고치기" Description="제출 건을 고르면 원본(왼쪽)과 OCR 결과(오른쪽)가 나란히 보입니다. 원본은 Ctrl+휠로 확대·축소하고, 확대한 원본은 끌어서 옮겨 봅니다. 놓친 부분은 ‘박스 지정’을 켜고 원본 위를 끌면 그 영역만 다시 읽습니다.">
                     <StackPanel>
                         <DockPanel Margin="0,0,0,8">
                             <CheckBox DockPanel.Dock="Right" Content="확인할 건만 보기" IsChecked="{Binding ShowOnlyIssues}" VerticalAlignment="Center" />
@@ -63,7 +63,8 @@
                                         <CheckBox Content="박스 지정(다시 읽기)" IsChecked="{Binding BoxMode}" VerticalAlignment="Center" Margin="0,0,14,0"
                                                   ToolTip="켜면 원본 위를 끌어 다시 읽을 영역을 그립니다. 끄면 끌어서 확대한 원본을 옮깁니다(오른쪽 단추로 끌어도 옮겨집니다)." />
                                         <TextBlock Text="확대" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource Ink2}" />
-                                        <Slider Minimum="1" Maximum="4" Value="{Binding Zoom}" Width="110" VerticalAlignment="Center" />
+                                        <Slider Minimum="1" Maximum="4" Value="{Binding Zoom}" Width="110" VerticalAlignment="Center"
+                                                ToolTip="원본 위에서 Ctrl을 누른 채 휠을 돌려도 마우스가 있는 곳을 중심으로 확대·축소합니다." />
                                     </StackPanel>
                                     <!-- 쪽이 많으면(3쪽 이상 과제) 쪽 단추가 다음 줄로 넘어간다. -->
                                     <DockPanel>
@@ -82,7 +83,7 @@
                                 <Button DockPanel.Dock="Top" Content="같은 학생의 다른 제출본 보기" Command="{Binding OpenOtherSubmissionCommand}" Style="{StaticResource SmallGhost}"
                                         HorizontalAlignment="Left" Margin="0,0,0,8" />
                                 <views:RedactionCanvas x:Name="Original" ImagePath="{Binding SelectedPage.Page.WorkingPath}" Revision="{Binding SelectedPage}" Zoom="{Binding Zoom}"
-                                                       DrawBoxes="{Binding BoxMode}" />
+                                                       DrawBoxes="{Binding BoxMode}" WheelZoom="True" />
                             </DockPanel>
 
                             <!-- OCR 결과 -->

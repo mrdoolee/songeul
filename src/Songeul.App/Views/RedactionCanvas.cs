@@ -13,6 +13,7 @@ namespace Songeul.App.Views;
 /// <summary>
 /// 제거본 미리보기. 이미지 위를 끌면 비율 사각형을 RectDrawn으로 알린다. 교사가 더한 영역은 점선으로 보인다.
 /// DrawBoxes가 false면 왼쪽 끌기로 확대한 이미지를 옮겨 본다. 오른쪽·가운데 단추 끌기는 언제나 옮긴다.
+/// WheelZoom이 true면 Ctrl을 누른 채 휠을 돌려 마우스가 있는 곳을 중심으로 확대·축소한다(Zoom 바인딩에도 반영).
 /// </summary>
 public sealed class RedactionCanvas : Border
 {
@@ -45,7 +46,48 @@ public sealed class RedactionCanvas : Border
     }
 
     public static readonly DependencyProperty ZoomProperty = DependencyProperty.Register(
-        nameof(Zoom), typeof(double), typeof(RedactionCanvas), new PropertyMetadata(1.0, (d, _) => ((RedactionCanvas)d).ApplyZoom()));
+        nameof(Zoom), typeof(double), typeof(RedactionCanvas),
+        new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, (d, _) => ((RedactionCanvas)d).ApplyZoom()));
+
+    /// <summary>Ctrl+휠 확대 범위와 한 칸의 배율.</summary>
+    public const double MinZoom = 1, MaxZoom = 4, ZoomStep = 1.25;
+
+    public static readonly DependencyProperty WheelZoomProperty = DependencyProperty.Register(
+        nameof(WheelZoom), typeof(bool), typeof(RedactionCanvas), new PropertyMetadata(false));
+
+    /// <summary>true면 Ctrl+휠로 확대·축소한다.</summary>
+    public bool WheelZoom
+    {
+        get => (bool)GetValue(WheelZoomProperty);
+        set => SetValue(WheelZoomProperty, value);
+    }
+
+    /// <summary>
+    /// 배율을 바꾼다. anchor(이 컨트롤 좌표)가 가리키던 이미지 지점이 그 자리에 남게 스크롤을 옮긴다.
+    /// 바인딩을 끊지 않도록 SetCurrentValue로 바꾼다.
+    /// </summary>
+    public void ZoomAt(double zoom, Point anchor)
+    {
+        zoom = Math.Clamp(zoom, MinZoom, MaxZoom);
+        if (_image.Source is null || Math.Abs(zoom - Zoom) < 0.0001) return;
+        var at = TranslatePoint(anchor, _scroll);
+        var target = _scroll.TranslatePoint(at, _surface);
+        SetCurrentValue(ZoomProperty, zoom);
+        _scroll.UpdateLayout();
+        var now = _surface.TranslatePoint(target, _scroll);
+        _scroll.ScrollToHorizontalOffset(_scroll.HorizontalOffset + now.X - at.X);
+        _scroll.ScrollToVerticalOffset(_scroll.VerticalOffset + now.Y - at.Y);
+    }
+
+    private void OnZoomWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (!WheelZoom || _image.Source is null) return;
+        // 끌어 옮기는 중에는 휠을 받지 않는다(이동 기준 위치가 어긋나지 않게).
+        if (_pan is not null) { e.Handled = true; return; }
+        if ((Keyboard.Modifiers & ModifierKeys.Control) == 0) return;
+        e.Handled = true;
+        ZoomAt(e.Delta > 0 ? Zoom * ZoomStep : Zoom / ZoomStep, e.GetPosition(this));
+    }
 
     /// <summary>1이면 칸에 맞춤, 그보다 크면 확대해 스크롤한다.</summary>
     public double Zoom
@@ -140,6 +182,7 @@ public sealed class RedactionCanvas : Border
         root.Children.Add(_scroll);
         Child = root;
         SizeChanged += (_, _) => ApplyZoom();
+        PreviewMouseWheel += OnZoomWheel;
         UpdateCursor();
         _input.MouseDown += (_, e) =>
         {

@@ -298,7 +298,7 @@ public static partial class MarkdownDocument
     }
 
     /// <summary>앱 안에서 이동하지 않고 기본 브라우저로 연다(https만).</summary>
-    private static void OpenInBrowser(Uri uri)
+    internal static void OpenInBrowser(Uri uri)
     {
         if (uri.Scheme != Uri.UriSchemeHttps) return;
         try

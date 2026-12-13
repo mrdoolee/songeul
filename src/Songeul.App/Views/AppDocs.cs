@@ -6,6 +6,9 @@ namespace Songeul.App.Views;
 /// <summary>앱 안에서 보여 주는 문서: 사용 설명서(docs/guide/사용 안내.md), 개인정보 처리방침, 오픈소스 고지, 제작자 안내, 버전.</summary>
 public static class AppDocs
 {
+    /// <summary>유튜브에 올린 사용법 영상(1~8단계). 사이드바 [영상으로 보기]와 사용 안내 맨 위에서 연다.</summary>
+    public const string ManualVideoUrl = "https://youtu.be/dJodgFRHIAA";
+
     /// <summary>사용 설명서. 설치본에 함께 넣는 `사용 안내.md`와 같은 글을 앱에 묻어 둔다(한 곳만 고치면 된다).</summary>
     public static string Guide => Read("Songeul.Guide.md");
 

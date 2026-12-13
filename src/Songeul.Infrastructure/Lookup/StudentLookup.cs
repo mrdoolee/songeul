@@ -426,6 +426,37 @@ public sealed class StudentLookupService(LookupRepository repo, IGasClient gas, 
                 .ToList());
         }).ToList();
 
+    /// <summary>제출 현황표 기호 풀이(내보낸 파일에도 함께 적는다).</summary>
+    public const string StatusLegend = "○ 제출 · … 확인 중 · ✕ 미제출 · 빈칸은 대상 아님";
+
+    /// <summary>
+    /// 제출 현황표를 내보낼 표로 바꾼다. 화면과 달리 학생당 한 행, 과제는 열이다(학생이 많아도 인쇄·정렬하기 쉽게).
+    /// 맨 아래 줄은 과제별 제출 수(○ 수/대상 수)다. 여러 학급을 함께 내보내면 학급 열을 넣는다.
+    /// </summary>
+    public static ExportTable StatusExportTable(string name, IReadOnlyList<RosterEntry> students, IReadOnlyList<StatusGridRow> grid, bool withClass)
+    {
+        var header = new List<string>();
+        if (withClass) header.Add("학급");
+        header.AddRange(["번호", "학번", "이름"]);
+        header.AddRange(grid.Select(g => g.Visible ? g.Assignment.Name : g.Assignment.Name + " (숨김)"));
+        var rows = new List<IReadOnlyList<string>>();
+        for (var i = 0; i < students.Count; i++)
+        {
+            var s = students[i];
+            var row = new List<string>();
+            if (withClass) row.Add(s.ClassLabel);
+            row.AddRange([s.Number?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "", s.StudentNumber, s.Name]);
+            row.AddRange(grid.Select(g => i < g.Cells.Count ? g.Cells[i] : ""));
+            rows.Add(row);
+        }
+        var total = new List<string>();
+        if (withClass) total.Add("");
+        total.AddRange(["", "", "제출 수"]);
+        total.AddRange(grid.Select(g => $"{g.Cells.Count(c => c == "○")}/{g.Cells.Count(c => c.Length > 0)}"));
+        rows.Add(total);
+        return new ExportTable(ResultExport.Sheet(name), header, rows);
+    }
+
     public static string Mark(string studentStatus) => studentStatus switch
     {
         "제출" => "○",

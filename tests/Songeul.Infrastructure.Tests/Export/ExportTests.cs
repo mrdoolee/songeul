@@ -235,6 +235,44 @@ public sealed class ExportTests : IDisposable
         Assert.True(File.Exists(Path.Combine(folder, "01008_가상나_IV-1.hwpx")));
     }
 
+    /// <summary>제출 현황표는 학생당 한 행으로 내보내고, 맨 아래에 과제별 제출 수(○/대상)를 붙인다. HWPX는 A4 가로에 범례를 먼저 적는다.</summary>
+    [Fact]
+    public async Task Status_table_exports_one_row_per_student_with_totals()
+    {
+        var students = Songeul.Infrastructure.Export.ResultExport.Ordered(_roster.Load(T)).ToList();
+        var first = new Assignment(Guid.NewGuid(), T, "IV-1", new DateOnly(2026, 5, 1), ["1-1"], new AssignmentSettings(1, null, []));
+        var hidden = new Assignment(Guid.NewGuid(), T, "IV-2", new DateOnly(2026, 5, 2), ["1-1"], new AssignmentSettings(1, null, []));
+        var grid = new[]
+        {
+            new Songeul.Infrastructure.Lookup.StatusGridRow(first, true, ["○", "✕", "…"]),
+            new Songeul.Infrastructure.Lookup.StatusGridRow(hidden, false, ["○", "", "○"]),
+        };
+
+        var all = Songeul.Infrastructure.Lookup.StudentLookupService.StatusExportTable("제출 현황", students, grid, withClass: true);
+        Assert.Equal(["학급", "번호", "학번", "이름", "IV-1", "IV-2 (숨김)"], all.Header);
+        Assert.Equal(["1-1", "7", "0107", "가상가", "○", "○"], all.Rows[0]);
+        Assert.Equal(["1-1", "8", "01008", "가상나", "✕", ""], all.Rows[1]);
+        Assert.Equal(["", "", "", "제출 수", "1/3", "2/2"], all.Rows[^1]);   // 빈칸(대상 아님)은 대상 수에 넣지 않는다
+        var one = Songeul.Infrastructure.Lookup.StudentLookupService.StatusExportTable("제출 현황", students, grid, withClass: false);
+        Assert.Equal("번호", one.Header[0]);
+
+        var spec = HwpxExporter.TableSpec("2026학년도 1학기 제출 현황", all, [Songeul.Infrastructure.Lookup.StudentLookupService.StatusLegend], landscape: true);
+        Assert.Equal(297, spec["page_size"]!["width_mm"]!.GetValue<int>());
+        var blocks = spec["blocks"]!.AsArray();
+        Assert.Equal("paragraph", blocks[0]!["type"]!.GetValue<string>());
+        Assert.Equal(students.Count + 2, blocks[1]!["rows"]!.AsArray().Count);   // 머리줄 + 학생 + 합계
+        Assert.Null(HwpxExporter.TableSpec("t", all, [], landscape: false)["page_size"]);
+
+        var rhwp = RepoRhwp();
+        Assert.NotNull(rhwp); // scripts/fetch-rhwp.ps1로 받는다
+        var path = Path.Combine(_dir, "out", "현황.hwpx");
+        Assert.Null(await new HwpxExporter(new ProcessRunner(), rhwp).WriteTableAsync(path, "제출 현황", all, [Songeul.Infrastructure.Lookup.StudentLookupService.StatusLegend], true, CancellationToken.None));
+        var text = await ExportText(rhwp!, path);
+        Assert.Contains("제출 수", text);
+        Assert.Contains("01008", text);
+        Assert.Contains("미제출", text);
+    }
+
     private static async Task<string> ExportText(string rhwp, string hwpx)
     {
         var outDir = Path.Combine(Path.GetDirectoryName(hwpx)!, "txt-" + Guid.NewGuid().ToString("N"));

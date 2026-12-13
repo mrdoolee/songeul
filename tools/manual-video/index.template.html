@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>손글 사용법 영상</title>
+<style>
+  :root { --navy: #122a4a; --blue: #2563eb; --ink: #1f2937; --muted: #6b7280; --line: #e5e7eb; --bg: #f3f5f8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; color: var(--ink); background: var(--bg); line-height: 1.6; }
+  header { background: var(--navy); color: #fff; padding: 36px 24px 28px; }
+  header .wrap, main { max-width: 1040px; margin: 0 auto; }
+  header h1 { margin: 0 0 6px; font-size: 28px; }
+  header p { margin: 0; color: #c9d6ea; }
+  main { padding: 24px; }
+  .note { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; }
+  .note a { color: var(--blue); }
+  .full { margin-bottom: 28px; }
+  h2 { font-size: 20px; margin: 28px 0 12px; }
+  .step { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px 18px; margin-bottom: 18px; }
+  .step h3 { margin: 0 0 4px; font-size: 18px; display: flex; gap: 10px; align-items: baseline; }
+  .step h3 .num { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 14px; }
+  .step h3 .len { margin-left: auto; color: var(--muted); font-size: 13px; font-weight: normal; }
+  .step p { margin: 0 0 10px; color: var(--muted); }
+  video { width: 100%; border-radius: 8px; background: #000; display: block; }
+  .text-only { background: #fff; border: 1px dashed #b6c3d6; border-radius: 12px; padding: 16px 18px; }
+  .text-only h3 { margin: 0 0 6px; font-size: 18px; }
+  footer { color: var(--muted); font-size: 13px; text-align: center; padding: 20px; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>손글 사용법 영상</h1>
+  <p>왼쪽 메뉴 순서(1~8단계)대로 한 단계씩 따라 하세요. 영상 속 학생과 학습지는 모두 가상 자료입니다.</p>
+</div></header>
+<main>
+  <div class="note"><strong>설치</strong> · <code>Songeul-&lt;버전&gt;-Setup.exe</code>를 두 번 눌러 설치합니다. 자세한 내용은 <a href="사용 안내.md">사용 안내</a>의 ‘설치’를 보세요.</div>
+  <section class="full">
+    <h2>전체 영상</h2>
+    <video controls preload="metadata" src="손글-사용법-전체.mp4"></video>
+  </section>
+  <h2>단계별 영상</h2>
+{{STEPS}}
+  <h2>9단계 학생 조회</h2>
+  <div class="text-only">
+    <h3>영상 없음</h3>
+    <p>9단계 학생 조회는 학생이 QR 카드의 링크를 열고 학번을 넣어 자기 과제의 제출 여부와 답을 보는 기능입니다. 필요하시면 <a href="사용 안내.md">사용 안내</a>의 ‘학생 조회 처음 설정’을 따라 연결해서 사용하세요.</p>
+  </div>
+</main>
+<footer>손글 {{VERSION}} · 영상은 가상 자료로 만들었습니다.</footer>
+</body>
+</html>

@@ -8,6 +8,7 @@ import {
   FileSpreadsheet,
   KeyRound,
   Link2,
+  Play,
   ScanSearch,
   ShieldCheck,
   Users,
@@ -26,6 +27,8 @@ import {
   PRIVACY_URL,
   RELEASES_URL,
   REPO_URL,
+  VIDEO_EMBED_URL,
+  VIDEO_URL,
 } from "@/site";
 
 /*
@@ -48,6 +51,7 @@ export function SiteHeader() {
         <nav aria-label="페이지 안내" className="ml-auto hidden items-center gap-1 md:flex">
           {[
             ["#flow", "사용 순서"],
+            ["#video", "사용법 영상"],
             ["#screens", "실제 화면"],
             ["#privacy", "개인정보"],
             ["#engines", "OCR 엔진"],
@@ -143,6 +147,55 @@ export function FlowSection() {
         <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-blue" />
         OCR 엔진으로 그림을 보내는 건 6단계 답안 OCR과 7단계의 박스 다시 읽기뿐입니다. 나머지는 이 PC 안에서 끝납니다.
       </p>
+    </section>
+  );
+}
+
+/* ---- 사용법 영상: 누를 때만 유튜브(개인정보 보호 강화 모드)를 불러온다 ---- */
+
+export function VideoSection() {
+  const [playing, setPlaying] = useState(false);
+  return (
+    <section className="pb-20 lg:pb-24">
+      <div className={wrap}>
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)] lg:items-center lg:gap-14">
+          <div>
+            <Heading id="video" lead="가상 학급으로 명단 가져오기부터 누적·출력까지 1~8단계를 처음부터 끝까지 따라 합니다.">
+              영상으로 따라 하기
+            </Heading>
+            <a href={VIDEO_URL} {...ext} className={`mt-5 inline-block text-[15px] ${link}`}>
+              유튜브에서 보기
+            </a>
+            <p className="mt-3 text-[13px] leading-[1.6] text-ink-2">재생을 누르면 그때 유튜브(개인정보 보호 강화 모드)에서 영상을 불러옵니다.</p>
+          </div>
+          <div className="overflow-hidden rounded-[14px] bg-desk shadow-[0_30px_60px_-30px_rgba(13,37,64,.6)] ring-1 ring-line">
+            {playing ? (
+              <iframe
+                src={VIDEO_EMBED_URL}
+                title="손글 사용법 영상"
+                className="block aspect-video w-full"
+                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+              />
+            ) : (
+              <button type="button" onClick={() => setPlaying(true)} className="group relative block aspect-video w-full" aria-label="손글 사용법 영상 재생">
+                <img src="./screens/review.png" alt="" className="absolute inset-0 h-full w-full object-cover object-top opacity-45 transition-opacity group-hover:opacity-55" />
+                <span className="absolute inset-0 bg-[linear-gradient(180deg,rgba(13,37,64,.2),rgba(13,37,64,.75))]" />
+                <span className="absolute inset-0 grid place-items-center">
+                  <span className="grid size-[72px] place-items-center rounded-full bg-white text-navy shadow-[0_12px_30px_-8px_rgba(0,0,0,.6)] transition-transform group-hover:scale-105">
+                    <Play className="ml-1 size-7 fill-current" />
+                  </span>
+                </span>
+                <span className="absolute bottom-5 left-6 text-left text-white">
+                  <span className="block text-[13px] text-white/70">손글 사용법</span>
+                  <span className="block text-[20px] font-semibold">1~8단계 따라 하기</span>
+                </span>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
     </section>
   );
 }
@@ -433,6 +486,9 @@ export function DownloadSection() {
             </a>
             <a href={GUIDE_URL} {...ext} className="inline-flex h-12 items-center justify-center gap-2 rounded-[10px] px-5 text-[15px] font-semibold text-white/90 ring-1 ring-white/25 hover:bg-white/8">
               <BookOpen className="size-4" /> 사용 안내
+            </a>
+            <a href={VIDEO_URL} {...ext} className="inline-flex h-12 items-center justify-center gap-2 rounded-[10px] px-5 text-[15px] font-semibold text-white/90 ring-1 ring-white/25 hover:bg-white/8">
+              <Play className="size-4" /> 사용법 영상
             </a>
           </div>
           <p className="mt-5 text-[13px] leading-[1.7] text-white/55">

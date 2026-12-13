@@ -325,6 +325,56 @@ public sealed class StudentLookupTests : IDisposable
         Assert.Equal("일부 대상 (숨김)", vm.StatusTable!.Table!.Rows[1][0]);
     }
 
+    /// <summary>학급 고르기는 ‘전체’로 시작하고, 한 학급을 골랐다가 다시 ‘전체’로 돌아갈 수 있다.</summary>
+    [Fact]
+    public void Class_picker_starts_with_all_and_can_go_back_to_it()
+    {
+        var vm = Vm(out _);
+        Assert.Equal([StudentLookupViewModel.AllClasses, "1-1"], vm.Classes);
+        Assert.Equal(StudentLookupViewModel.AllClasses, vm.SelectedClass);
+        Assert.Equal("1-1 1 가상1", vm.StatusTable!.Table!.Columns[1].Caption);   // 전체: 학급 이름을 붙인다
+        vm.SelectedClass = "1-1";
+        Assert.Equal("1 가상1", vm.StatusTable!.Table!.Columns[1].Caption);
+        vm.SelectedClass = StudentLookupViewModel.AllClasses;
+        Assert.Equal("1-1 1 가상1", vm.StatusTable!.Table!.Columns[1].Caption);
+        Assert.Equal(11, vm.Students.Count);
+        vm.Refresh();   // 목록을 다시 읽어도 고른 값은 그대로
+        Assert.Equal(StudentLookupViewModel.AllClasses, vm.SelectedClass);
+    }
+
+    /// <summary>제출 현황표를 XLSX로 저장하면 학생당 한 행, 맨 아래 과제별 제출 수가 붙는다. rhwp가 없으면 HWPX는 이유를 알린다.</summary>
+    [Fact]
+    public async Task Status_table_saves_to_xlsx_one_row_per_student()
+    {
+        SubmittedWithQuestions("IV-3", new DateOnly(2026, 5, 3));
+        var vm = Vm(out _);
+        vm.RefreshLayout();
+        vm.Refresh();
+        var path = Path.Combine(_dir, "out", "현황.xlsx");
+        _dialogs.SavePath = path;
+        vm.ExportStatusXlsxCommand.Execute(null);
+        Assert.Null(vm.Problem);
+
+        using (var doc = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(path, false))
+        {
+            var book = doc.WorkbookPart!;
+            var first = book.Workbook!.Sheets!.Elements<DocumentFormat.OpenXml.Spreadsheet.Sheet>().First();
+            var ws = ((DocumentFormat.OpenXml.Packaging.WorksheetPart)book.GetPartById(first.Id!)).Worksheet!;
+            var cells = ws.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().ToDictionary(c => c.CellReference!.Value!, c => c.InnerText);
+            Assert.Equal("학급", cells["A1"]);
+            Assert.Equal("IV-3", cells["E1"]);
+            Assert.Equal("가상1", cells["D2"]);
+            Assert.Equal("○", cells["E2"]);
+            Assert.Equal("✕", cells["E3"]);
+            Assert.Equal("제출 수", cells["D13"]);
+            Assert.Equal("1/11", cells["E13"]);
+        }
+
+        _dialogs.SavePath = Path.Combine(_dir, "out", "현황.hwpx");
+        await vm.ExportStatusHwpxCommand.ExecuteAsync(null);
+        Assert.Contains("rhwp", vm.Problem);
+    }
+
     private void Sql(string sql)
     {
         using var c = _db.Open();

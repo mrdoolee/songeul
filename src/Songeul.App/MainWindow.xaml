@@ -89,6 +89,31 @@
                                    Visibility="{Binding IsSidebarCollapsed, Converter={x:Static views:FalseToVisibleConverter.Instance}}" />
                     </StackPanel>
                 </Button>
+                <!-- 유튜브 사용법 영상: 기본 브라우저로 연다. -->
+                <Button x:Name="VideoButton" Click="OnOpenVideo" Height="36" Margin="0,8,0,0" Padding="0" Cursor="Hand" ToolTip="사용법 영상(유튜브)을 브라우저로 엽니다"
+                        Background="Transparent" Foreground="White" BorderThickness="0" AutomationProperties.Name="영상으로 보기">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bg" Background="{TemplateBinding Background}" BorderBrush="#59FFFFFF" BorderThickness="1" CornerRadius="12">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bg" Property="Background" Value="#1FFFFFFF" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="Bg" Property="BorderBrush" Value="White" />
+                                    <Setter TargetName="Bg" Property="BorderThickness" Value="2" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE714;" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Foreground="White" />
+                        <TextBlock Text="영상으로 보기" Margin="8,0,0,0" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="White"
+                                   Visibility="{Binding IsSidebarCollapsed, Converter={x:Static views:FalseToVisibleConverter.Instance}}" />
+                    </StackPanel>
+                </Button>
                 <TextBlock Margin="2,10,2,0" Foreground="#73FFFFFF" FontSize="11" TextWrapping="Wrap"
                            Text="외부 OCR에는 개인정보 영역을 지운 제거본만 보냅니다."
                            Visibility="{Binding IsSidebarCollapsed, Converter={x:Static views:FalseToVisibleConverter.Instance}}" />

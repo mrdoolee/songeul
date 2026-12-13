@@ -113,6 +113,9 @@ public partial class MainWindow : Window
     private void OnOpenGuide(object sender, RoutedEventArgs e)
         => OpenDocument("guide", () => new DocumentWindow("사용 설명서", "단계별로 할 일과 외부 OCR 준비, 데이터 위치를 안내합니다. Esc로 닫습니다.", AppDocs.Guide));
 
+    private void OnOpenVideo(object sender, RoutedEventArgs e)
+        => MarkdownDocument.OpenInBrowser(new Uri(AppDocs.ManualVideoUrl));
+
     private void OnOpenCredit(object sender, RoutedEventArgs e)
         => OpenDocument("credit", () => new DocumentWindow("제작자 안내", "손글 " + AppDocs.VersionText, AppDocs.Credit, 580, 600));
 

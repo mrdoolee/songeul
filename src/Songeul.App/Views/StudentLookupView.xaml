@@ -178,12 +178,19 @@
                 </views:StepSection>
 
                 <!-- ⑤ 교사용 제출 현황표 -->
-                <views:StepSection Number="5" Title="제출 현황표" Description="과제(세로)와 학생(가로)별 제출 여부입니다. ○ 제출 · … 확인 중 · ✕ 미제출 · 빈칸은 대상 아님. 이 PC 안에서만 보이고 시트로 보내지 않습니다.">
+                <views:StepSection Number="5" Title="제출 현황표" Description="과제(세로)와 학생(가로)별 제출 여부입니다. ○ 제출 · … 확인 중 · ✕ 미제출 · 빈칸은 대상 아님. 학급에서 ‘전체’를 고르면 모든 학생이 보입니다. 이 PC 안에서만 보이고 시트로 보내지 않습니다.">
                     <StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                            <TextBlock Text="학급" VerticalAlignment="Center" Margin="0,0,6,0" FontWeight="SemiBold" />
-                            <ComboBox ItemsSource="{Binding Classes}" SelectedItem="{Binding SelectedClass}" Width="120" />
-                        </StackPanel>
+                        <WrapPanel Margin="0,0,0,8">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,16,6">
+                                <TextBlock Text="학급" VerticalAlignment="Center" Margin="0,0,6,0" FontWeight="SemiBold" />
+                                <ComboBox ItemsSource="{Binding Classes}" SelectedItem="{Binding SelectedClass}" Width="120" />
+                            </StackPanel>
+                            <!-- 내보내기는 학생당 한 행(과제는 열)과 맨 아래 과제별 제출 수로 만든다. -->
+                            <Button Content="XLSX로 저장" Command="{Binding ExportStatusXlsxCommand}" Style="{StaticResource Secondary}" Margin="0,0,6,6"
+                                    ToolTip="지금 보이는 학급의 현황표를 학생당 한 행으로 저장합니다. 맨 아래 줄은 과제별 제출 수입니다." />
+                            <Button Content="HWPX로 저장" Command="{Binding ExportStatusHwpxCommand}" Style="{StaticResource Secondary}" Margin="0,0,6,6"
+                                    ToolTip="같은 표를 한/글 문서(A4 가로)로 저장합니다." />
+                        </WrapPanel>
                         <DataGrid ItemsSource="{Binding StatusTable}" AutoGenerateColumns="True" AutoGeneratingColumn="OnStatusColumn" IsReadOnly="True"
                                   HeadersVisibility="Column" CanUserSortColumns="False" CanUserReorderColumns="False" MaxHeight="480"
                                   HorizontalScrollBarVisibility="Auto" views:WheelBubbling.Enabled="True" />
