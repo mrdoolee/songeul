@@ -328,9 +328,9 @@ export function Hero() {
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_45%_at_50%_72%,rgba(59,125,216,.22),transparent_70%)]" />
       <div className="relative mx-auto max-w-6xl px-5 pt-12 pb-14 sm:px-8 lg:pt-14 lg:pb-16">
         <h1 className="text-[min(9.4vw,40px)] leading-[1.18] font-bold tracking-[-0.035em] sm:text-[48px] lg:text-[56px]">
-          손글씨는 그대로,
-          <br className="lg:hidden" /> 이름은 지우고,
-          <br /> 선생님의 OCR 도우미
+          이름은 지우고
+          <br className="lg:hidden" /> 손글씨는 그대로,
+          <br /> 선생님의 OCR도우미
         </h1>
         <div className="mt-6 flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
           <p className="max-w-[38rem] text-[17px] leading-[1.75] text-white/75">
